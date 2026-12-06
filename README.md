@@ -15,7 +15,7 @@ git clone https://github.com/Balgem/plantilla-repositorio-base.git
 cd plantilla-repositorio-base
 python3.12 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # el servicio y las herramientas de prueba
 cp .env.example .env      # y pon tu clave en GEMINI_API_KEY (también acepta API_KEY)
 ```
 
@@ -160,6 +160,19 @@ python3 main.py registrar-pruebas             # además escribe docs/registro_pr
 ```
 
 V-01 y V-02 revisan el contenido de respuestas reales, así que solo corren con Gemini. El registro entregado es de una corrida con Gemini.
+
+### Contenedor (H2)
+
+La imagen usa Python 3.13 (el mismo de mi Mac) y solo las dependencias de ejecución (`requirements.txt`); las de prueba están en `requirements-dev.txt`. Corre como el usuario `app`, sin la clave dentro, y Docker revisa `/salud` cada 10 s.
+
+```bash
+python3 main.py dockerfile                 # reglas del Dockerfile, sin construir
+docker build -t bot-k7:0.1 .               # la primera vez tarda unos minutos (Chroma, LangChain...)
+python3 main.py imagen                     # arranca la imagen, la verifica y la borra
+docker run --rm -p 127.0.0.1:8000:8000 -e SERVICIO_SIMULADO=1 bot-k7:0.1   # probarla a mano, sin clave
+```
+
+La clave de Gemini todavía no entra al contenedor (eso es el Bloque 38), así que las pruebas del contenedor corren en modo simulado.
 
 ## Comandos
 

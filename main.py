@@ -36,6 +36,8 @@ COMANDOS = {
     "verificar-servicio": ("verificar_servicio.py", [], "criterios de H1 contra la API (Bloques 35-36; --simulado)", "Módulo 3"),
     "casos": ("cliente_externo.py", [], "tabla de casos contra la API en marcha (Bloque 36; acepta otra dirección)", "Módulo 3"),
     "registrar-pruebas": ("registrar_pruebas.py", [], "corre los casos y escribe docs/registro_pruebas.md (Bloque 36)", "Módulo 3"),
+    "dockerfile": ("verificar_dockerfile.py", [], "revisa las reglas del Dockerfile sin construirlo (Bloque 37)", "Módulo 3"),
+    "imagen": ("verificar_imagen.py", [], "arranca la imagen y la verifica (Bloque 37; acepta nombre:etiqueta)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),

@@ -139,7 +139,7 @@ def main(argumentos: list[str] | None = None) -> int:
     try:
         servicio = crear_servicio(simulado=args.simulado)
     except ModuleNotFoundError as error:
-        print(f"Falta una dependencia ({error.name}). Instala con: pip install -r requirements.txt")
+        print(f"Falta una dependencia ({error.name}). Instala con: pip install -r requirements-dev.txt")
         return 1
     i = servicio.indice
     print(f"\n{'[SIMULADO] ' if servicio.simulado else ''}Índice: {i['estado']} · {i['total']} chunks · "

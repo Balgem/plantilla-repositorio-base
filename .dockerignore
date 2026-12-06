@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+.venv-viejo
+__pycache__
+*.pyc
+.pytest_cache
+.env
+logs
+vectorstore
+checkpoints
+tests
+docs
+*.ipynb

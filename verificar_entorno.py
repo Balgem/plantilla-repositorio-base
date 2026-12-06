@@ -30,7 +30,7 @@ def main() -> int:
             print(f"{paquete}: {version(paquete)}")
         except PackageNotFoundError:
             print(f"{paquete}: NO instalado")
-            problemas.append(f"instalar {paquete} (pip install -r requirements.txt)")
+            problemas.append(f"instalar {paquete} (pip install -r requirements-dev.txt)")
 
     try:
         from dotenv import load_dotenv
