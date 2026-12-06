@@ -115,6 +115,28 @@ python3 main.py resumen-ficha     # los hechos de la ficha, para quien la revisa
 python3 main.py presupuesto       # revisa si el MVP cabe en las horas (--horas N)
 ```
 
+### API (H1)
+
+El RAG ahora también se puede usar por HTTP. El código está en `servicio/`, separado en tres capas: `esquemas.py` (qué entra y qué sale), `logica.py` (llama al RAG) y `main.py` (los endpoints).
+
+```bash
+python3 main.py api                          # http://127.0.0.1:8000/docs
+SERVICIO_SIMULADO=1 python3 main.py api      # sin clave (respuestas simuladas)
+python3 main.py verificar-servicio           # CA-01 a CA-03 con Gemini (2 consultas)
+python3 main.py verificar-servicio --simulado
+```
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /salud` | Responde `{"estado": "ok"}` si el servicio está arriba |
+| `POST /consultas` | Recibe `{"pregunta": "..."}` y devuelve `respuesta`, `fuentes` y `trace_id` |
+
+```bash
+curl -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿cuánto cuesta el K7?"}'
+```
+
+El índice y el modelo se arman en la primera consulta, así que la API arranca y muestra `/docs` sin clave. Si falta la clave, `/consultas` responde 503 con el motivo.
+
 ## Comandos
 
 `python3 main.py` muestra la lista completa. Los principales, además de los de arriba: `indexar`, `recuperar`, `evaluar`, `registro`, `decision`, `logs`, `prompts`, `matriz`, `agente`, `memoria`, `trazas`, `autoevaluacion`, y los del Gate 1 (`demo`, `consistencia`, `comparar --confirmar`).
@@ -124,6 +146,8 @@ python3 main.py presupuesto       # revisa si el MVP cabe en las horas (--horas 
 ```
 main.py               punto de entrada
 servicio_rag.py       el servicio completo
+servicio/             la API (FastAPI)
+verificar_servicio.py criterios de aceptación contra la API
 test_gate2.py         criterios no compensables
 verificar_entorno.py  chequeo previo
 corpus/campana_k7/    documentos de la campaña (ficticios)

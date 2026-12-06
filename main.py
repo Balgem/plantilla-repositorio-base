@@ -32,6 +32,8 @@ COMANDOS = {
     "verificar-ficha": ("verificar_ficha.py", [], "revisa la forma de las secciones 1 a 3 de la ficha (Bloque 33)", "Módulo 3"),
     "resumen-ficha": ("resumen_ficha.py", [], "hechos de la ficha para quien la revisa (Bloque 34; acepta otra ruta)", "Módulo 3"),
     "ficha-completa": ("verificar_ficha_completa.py", [], "verifica las 5 secciones y la revisión cruzada (Bloque 34)", "Módulo 3"),
+    "api": (None, ["-m", "uvicorn", "servicio.main:app", "--reload"], "la API en http://127.0.0.1:8000/docs (Bloque 35; --port N)", "Módulo 3"),
+    "verificar-servicio": ("verificar_servicio.py", [], "criterios CA-01 a CA-03 contra la API (Bloque 35; --simulado)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),
@@ -75,7 +77,7 @@ COMANDOS = {
 def crear_parser() -> argparse.ArgumentParser:
     grupos: dict[str, list[str]] = {}
     for nombre, (_, _, descripcion, grupo) in COMANDOS.items():
-        grupos.setdefault(grupo, []).append(f"  {nombre:<16} {descripcion}")
+        grupos.setdefault(grupo, []).append(f"  {nombre:<20} {descripcion}")
     epilogo = "\n\n".join(f"{grupo}:\n" + "\n".join(lineas) for grupo, lineas in grupos.items())
     parser = argparse.ArgumentParser(
         prog="python3 main.py", formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -100,7 +102,7 @@ def main(argumentos: list[str] | None = None) -> int:
               "del 2026-10-20 que usa docs/decision-arquitectura.md. Para ejecutarla de todas formas:\n"
               "    python3 main.py comparar --confirmar")
         return 0
-    if script is None:  # pytest, con el Python de este entorno (lección del Gate 2: python -m pytest)
+    if script is None:  # python -m (pytest, uvicorn) con el Python de este entorno (lección del Gate 2)
         return subprocess.call([sys.executable, *fijos, *args.argumentos], cwd=RAIZ)
     resto = [a for a in args.argumentos if a != "--confirmar"] if args.comando == "comparar" else args.argumentos
     sys.argv = [str(RAIZ / script), *fijos, *resto]
