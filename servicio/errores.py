@@ -25,7 +25,9 @@ async def entrada_invalida(request, exc):
     campos = []
     for e in exc.errors():
         partes = [p for p in e["loc"][1:] if isinstance(p, str)]
-        campos.append({"campo": ".".join(partes) or "cuerpo", "problema": e["msg"]})
+        # "tipo" es el nombre estable de la regla (string_too_short, missing...): un programa puede compararlo
+        # aunque Pydantic cambie la redacción del "problema", que además viene en inglés.
+        campos.append({"campo": ".".join(partes) or "cuerpo", "tipo": e["type"], "problema": e["msg"]})
     return error(422, "entrada_invalida", "La petición no cumple el formato esperado.", campos=campos)
 
 

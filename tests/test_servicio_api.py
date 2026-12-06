@@ -22,7 +22,7 @@ def servicio_limpio(monkeypatch):
 
 def test_docs_y_salud_no_arman_el_servicio():
     assert cliente.get("/docs").status_code == 200
-    assert cliente.get("/salud").json() == {"estado": "ok"}
+    assert cliente.get("/salud").json()["estado"] == "ok"
     assert set(cliente.get("/openapi.json").json()["paths"]) == {"/consultas", "/salud"}
     assert logica._servicio is None
 
@@ -58,7 +58,7 @@ def test_el_error_no_repite_lo_que_envio_el_cliente():
 def test_cuerpo_que_no_es_json():
     r = cliente.post("/consultas", content='{"pregunta": ', headers={"Content-Type": "application/json"})
     assert r.status_code == 422
-    assert r.json()["campos"] == [{"campo": "cuerpo", "problema": "JSON decode error"}]
+    assert r.json()["campos"] == [{"campo": "cuerpo", "tipo": "json_invalid", "problema": "JSON decode error"}]
 
 
 def test_404_y_405_con_el_formato_comun_y_la_cabecera_allow():

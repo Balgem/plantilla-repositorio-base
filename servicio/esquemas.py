@@ -34,11 +34,15 @@ class Respuesta(BaseModel):
 
 class Salud(BaseModel):
     estado: str = Field(description="'ok' si el servicio está arriba.")
+    modo: str = Field(description="'gemini' o 'simulado' (SERVICIO_SIMULADO=1): con respuestas simuladas, "
+                                  "el contenido de las respuestas no es real.")
 
 
 class CampoInvalido(BaseModel):
     campo: str = Field(description="Campo que no cumple la regla (\"cuerpo\" si el problema es el JSON entero).")
-    problema: str = Field(description="Qué regla incumple.")
+    tipo: str = Field(description="Nombre estable de la regla, para compararlo desde un programa.",
+                      examples=["string_too_short"])
+    problema: str = Field(description="Qué regla incumple, en palabras (en inglés, lo redacta Pydantic).")
 
 
 class ErrorRespuesta(BaseModel):

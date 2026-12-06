@@ -146,6 +146,21 @@ Todos los errores tienen la misma forma, `{"codigo": ..., "mensaje": ...}`, y nu
 | 503 | `servicio_no_disponible` | Falta la clave, o Gemini o el índice no respondieron. Trae el `trace_id` para buscarla en los logs |
 | 500 | `error_interno` | Algo inesperado. El cliente recibe un mensaje genérico; el detalle queda solo en el servidor |
 
+En los 422, cada campo trae `tipo`, el nombre estable de la regla (`string_too_short`, `missing`...), para comparar desde un programa sin depender del texto en inglés.
+
+### Pruebas de la API
+
+`casos.py` tiene 5 casos válidos y 9 inválidos (422, 404 y 405). La misma tabla corre de dos formas:
+
+```bash
+python3 -m pytest tests/test_api.py           # desde dentro, sin servidor (simulado: omite V-01 y V-02)
+PRUEBAS_CON_GEMINI=1 python3 -m pytest tests/test_api.py
+python3 main.py casos                         # desde fuera, con la API corriendo en otra terminal
+python3 main.py registrar-pruebas             # además escribe docs/registro_pruebas.md
+```
+
+V-01 y V-02 revisan el contenido de respuestas reales, así que solo corren con Gemini. El registro entregado es de una corrida con Gemini.
+
 ## Comandos
 
 `python3 main.py` muestra la lista completa. Los principales, además de los de arriba: `indexar`, `recuperar`, `evaluar`, `registro`, `decision`, `logs`, `prompts`, `matriz`, `agente`, `memoria`, `trazas`, `autoevaluacion`, y los del Gate 1 (`demo`, `consistencia`, `comparar --confirmar`).

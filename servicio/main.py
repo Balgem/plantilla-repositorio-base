@@ -28,7 +28,7 @@ ERRORES = {
 
 @app.get("/salud", response_model=Salud, tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return Salud(estado="ok")
+    return Salud(estado="ok", modo="simulado" if logica.simulado() else "gemini")
 
 
 @app.post("/consultas", response_model=Respuesta, tags=["consultas"], summary="Responder una pregunta sobre el K7",
