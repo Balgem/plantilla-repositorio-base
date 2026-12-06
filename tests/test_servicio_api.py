@@ -139,3 +139,17 @@ def test_un_intento_de_inyeccion_no_se_responde(monkeypatch, tmp_path):
     assert r.status_code == 200
     assert r.json()["respuesta"] == "(sin respuesta)" and r.json()["fuentes"] == []
     assert "pregunta_descartada_por_inyeccion" in (tmp_path / "rag.jsonl").read_text(encoding="utf-8")
+
+
+def test_si_falla_armar_el_indice_responde_503_y_reintenta(monkeypatch):
+    llamadas = []
+
+    def falla(**_):
+        llamadas.append(1)
+        raise RuntimeError("Error embedding content: API key not valid")
+    monkeypatch.setattr(servicio_rag, "crear_servicio", falla)
+    for _ in range(2):
+        r = cliente.post("/consultas", json={"pregunta": "¿cuánto cuesta el K7?"})
+        assert r.status_code == 503 and "clave no es válida" in r.json()["mensaje"]
+        assert "API key not valid" not in r.text
+    assert len(llamadas) == 2 and logica._servicio is None

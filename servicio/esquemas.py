@@ -36,6 +36,9 @@ class Salud(BaseModel):
     estado: str = Field(description="'ok' si el servicio está arriba.")
     modo: str = Field(description="'gemini' o 'simulado' (SERVICIO_SIMULADO=1): con respuestas simuladas, "
                                   "el contenido de las respuestas no es real.")
+    entorno: str = Field(description="'desarrollo' o 'produccion' (variable ENTORNO).")
+    modelo: str = Field(description="'configurado' si el servicio tiene la clave de Gemini, 'sin clave' si no. "
+                                    "Nunca muestra la clave.")
 
 
 class CampoInvalido(BaseModel):

@@ -167,12 +167,27 @@ La imagen usa Python 3.13 (el mismo de mi Mac) y solo las dependencias de ejecuc
 
 ```bash
 python3 main.py dockerfile                 # reglas del Dockerfile, sin construir
-docker build -t bot-k7:0.1 .               # la primera vez tarda unos minutos (Chroma, LangChain...)
-python3 main.py imagen                     # arranca la imagen, la verifica y la borra
-docker run --rm -p 127.0.0.1:8000:8000 -e SERVICIO_SIMULADO=1 bot-k7:0.1   # probarla a mano, sin clave
+docker build -t bot-k7:0.2 .               # la primera vez tarda unos minutos (Chroma, LangChain...)
+python3 main.py imagen                     # arranca la imagen, la verifica y la borra (simulado)
+python3 main.py imagen bot-k7:0.2 --con-gemini   # lo mismo con la clave de .env: los 14 casos
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env bot-k7:0.2              # a mano, con Gemini
+docker run --rm -p 127.0.0.1:8000:8000 -e SERVICIO_SIMULADO=1 bot-k7:0.2       # a mano, sin clave
 ```
 
-La clave de Gemini todavía no entra al contenedor (eso es el Bloque 38), así que las pruebas del contenedor corren en modo simulado.
+### Secretos
+
+La imagen se construye sin secretos y la clave entra al arrancar el contenedor, con `--env-file .env`. Las variables están documentadas, sin valores, en `.env.example`:
+
+| Variable | Tipo | Si falta |
+|---|---|---|
+| `GEMINI_API_KEY` (o `API_KEY`) | Secreto | El servicio arranca; `/salud` dice `"modelo": "sin clave"` y `/consultas` responde 503 |
+| `CLAVE_HUELLAS` | Secreto | Se crea una en `logs/.clave_huellas`; en el contenedor, las huellas cambiarían en cada ejecución |
+| `ENTORNO` | Configuración | `desarrollo` |
+| `GEMINI_MODEL` | Configuración | `gemini-3.5-flash-lite` |
+
+En el `.env` para Docker, cada línea es `NOMBRE=valor`, **sin comillas** y sin comentarios al final: Docker no los quita y quedarían como parte de la clave. `python3 main.py imagen --con-gemini` avisa si los encuentra, sin mostrar los valores.
+
+`python3 main.py secretos bot-k7:0.2` revisa que no haya claves en los archivos del repositorio, que `.env` esté fuera de git y que la imagen no guarde valores en sus variables ni en su historial.
 
 ## Comandos
 

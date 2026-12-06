@@ -3,11 +3,13 @@
 El servicio (índice y modelo) se arma en la primera consulta, no al importar: así la API arranca y
 muestra /docs sin clave. Con SERVICIO_SIMULADO=1 usa embeddings y modelo simulados.
 """
+import logging
 import os
 import threading
 
 import servicio_rag
 
+logger = logging.getLogger("servicio")
 _servicio = None
 _candado = threading.Lock()  # FastAPI atiende varias peticiones a la vez: que solo una arme el servicio
 
@@ -33,6 +35,14 @@ def obtener_servicio():
             except SystemExit as error:  # crear_servicio sale así cuando no hay clave
                 motivo = str(error).splitlines()[0]
                 raise ServicioNoDisponible(f"{motivo} Sin clave: SERVICIO_SIMULADO=1 uvicorn servicio.main:app") from None
+            except Exception as error:
+                # Armar el índice llama a Gemini (embeddings): una clave inválida o sin conexión cae aquí.
+                # Se registra solo el tipo de error (el mensaje podría traer datos de la petición) y se reintenta
+                # en la próxima consulta, porque _servicio sigue en None.
+                logger.warning("no se pudo armar el servicio: %s", type(error).__name__)
+                raise ServicioNoDisponible(
+                    "No se pudo preparar el índice: Gemini no respondió o la clave no es válida. "
+                    "Revisa la clave (en Docker, sin comillas en el .env) y vuelve a intentar.") from None
     return _servicio
 
 

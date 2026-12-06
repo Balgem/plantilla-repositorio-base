@@ -6,7 +6,7 @@ Uso, desde la raíz del repositorio:
 """
 from fastapi import FastAPI
 
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import Consulta, ErrorRespuesta, Respuesta, Salud
 
@@ -28,7 +28,12 @@ ERRORES = {
 
 @app.get("/salud", response_model=Salud, tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return Salud(estado="ok", modo="simulado" if logica.simulado() else "gemini")
+    return Salud(
+        estado="ok",
+        modo="simulado" if logica.simulado() else "gemini",
+        entorno=config.entorno(),
+        modelo="configurado" if config.modelo_configurado() else "sin clave",
+    )
 
 
 @app.post("/consultas", response_model=Respuesta, tags=["consultas"], summary="Responder una pregunta sobre el K7",

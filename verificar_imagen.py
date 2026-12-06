@@ -2,21 +2,26 @@
 tabla de casos (Bloque 37). El contenedor se borra siempre al terminar.
 
 Uso, con Docker en marcha y la imagen ya construida:
-    python3 verificar_imagen.py [bot-k7:0.1]
-
-El contenedor corre en modo simulado (SERVICIO_SIMULADO=1): la clave de Gemini no entra en la imagen y
-cómo pasarla al contenedor es el tema del Bloque 38. Por eso V-01 y V-02 se omiten.
+    python3 verificar_imagen.py [bot-k7:0.2]                 simulado, sin clave (omite V-01 y V-02)
+    python3 verificar_imagen.py [bot-k7:0.2] --con-gemini    con la clave de .env, entregada al arrancar
+                                                             (--env-file); corre los 14 casos (Bloque 38)
 """
 import json
+import os
+import re
 import subprocess
 import sys
 import time
 
 import httpx2
+from dotenv import dotenv_values
 
 from cliente_externo import correr
 
-IMAGEN = sys.argv[1] if len(sys.argv) > 1 else "bot-k7:0.1"
+CON_GEMINI = "--con-gemini" in sys.argv
+ARGUMENTOS = [a for a in sys.argv[1:] if not a.startswith("--")]
+IMAGEN = ARGUMENTOS[0] if ARGUMENTOS else "bot-k7:0.2"
+ARCHIVO_ENV = ".env"
 NOMBRE = "verificacion-imagen"
 PUERTO = 8099
 BASE = f"http://127.0.0.1:{PUERTO}"
@@ -30,10 +35,31 @@ def docker(*args):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+def problemas_del_env(ruta=ARCHIVO_ENV):
+    """Lo que Docker lee distinto que python-dotenv: comillas, comentarios al final y espacios. Sin mostrar valores."""
+    problemas = []
+    with open(ruta, encoding="utf-8") as archivo:
+        for n, linea in enumerate(archivo, start=1):
+            linea = linea.rstrip("\n")
+            if not linea.strip() or linea.lstrip().startswith("#"):
+                continue
+            nombre, igual, valor = linea.partition("=")
+            if not igual:
+                problemas.append(f"línea {n}: sin '='")
+            elif nombre != nombre.strip() or nombre.startswith("export "):
+                problemas.append(f"línea {n} ({nombre.strip()}): espacios o 'export' en el nombre")
+            elif valor[:1] in ("'", '"'):
+                problemas.append(f"{nombre}: el valor va entre comillas y Docker las deja como parte del valor")
+            elif " #" in valor:
+                problemas.append(f"{nombre}: tiene un comentario al final y Docker lo deja como parte del valor")
+    return problemas
+
+
 def arrancar():
     # 127.0.0.1: el puerto queda solo para este equipo, no para toda la red.
-    codigo, salida = docker("run", "-d", "--name", NOMBRE, "-p", f"127.0.0.1:{PUERTO}:8000",
-                            "-e", "SERVICIO_SIMULADO=1", IMAGEN)
+    # Los secretos se entregan al crear el contenedor, nunca al construir la imagen.
+    variables = ["--env-file", ARCHIVO_ENV] if CON_GEMINI else ["-e", "SERVICIO_SIMULADO=1"]
+    codigo, salida = docker("run", "-d", "--name", NOMBRE, "-p", f"127.0.0.1:{PUERTO}:8000", *variables, IMAGEN)
     if codigo != 0:
         print(f"No se pudo arrancar el contenedor: {salida.splitlines()[-1]}")
 
@@ -61,7 +87,10 @@ def responde_salud():
     if not esperar(BASE + "/salud"):
         _, registro = docker("logs", "--tail", "5", NOMBRE)
         return False, f"GET /salud no respondió; últimas líneas del contenedor: {registro!r}"
-    return True, f"GET /salud en el puerto {PUERTO}"
+    datos = httpx2.get(BASE + "/salud", timeout=5).json()
+    if CON_GEMINI and datos.get("modelo") != "configurado":
+        return False, f"/salud dice {datos}: la clave no llegó al contenedor (revisa el .env)"
+    return True, f"GET /salud en el puerto {PUERTO}: {datos}"
 
 
 def usuario_comun():
@@ -91,6 +120,15 @@ def casos_pasan():
     return bien == len(aplicados) > 0, detalle + (f"; fallan {fallados}" if fallados else "")
 
 
+def logs_sin_clave():
+    _, registro = docker("logs", NOMBRE)
+    filtrada = bool(re.search(r"AIza[0-9A-Za-z_\-]{35}", registro))
+    if CON_GEMINI:
+        valores = [v for k, v in dotenv_values(ARCHIVO_ENV).items() if v and k in ("GEMINI_API_KEY", "API_KEY")]
+        filtrada = filtrada or any(v in registro for v in valores)
+    return not filtrada, "la clave no aparece en docker logs" if not filtrada else "¡la clave aparece en docker logs!"
+
+
 def con_salud():
     plantilla = "{{if .State.Health}}{{.State.Health.Status}}{{else}}sin healthcheck{{end}}"
     estado = ""
@@ -109,6 +147,7 @@ COMPROBACIONES = [
     ("IMG-4", "sin claves ni git dentro", sin_claves),
     ("IMG-5", "la tabla de casos pasa", casos_pasan),
     ("IMG-6", "el contenedor se declara sano", con_salud),
+    ("IMG-7", "los logs no muestran la clave", logs_sin_clave),
 ]
 
 
@@ -117,6 +156,12 @@ def ejecutar():
     if codigo != 0 or "Cannot connect" in salida:
         print("Docker no responde: abre Docker Desktop y espera a que diga que está en ejecución.")
         return False
+    if CON_GEMINI:
+        if not os.path.exists(ARCHIVO_ENV):
+            print("No existe .env: cópialo desde .env.example y pon tu clave (o corre sin --con-gemini).")
+            return False
+        for problema in problemas_del_env():
+            print("AVISO:", problema)
     cumplidas = 0
     try:
         docker("rm", "-f", NOMBRE)

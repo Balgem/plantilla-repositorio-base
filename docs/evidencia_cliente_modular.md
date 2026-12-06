@@ -17,7 +17,7 @@ pregunta_producto | ¡Hola! El teclado mecánico K7 cuesta 59.990 CLP. ⌨️�
 pregunta_producto | No tengo esa información, revisa el link https://ejemplo.cl/r/k7
 ```
 
-## 2. API key inválida a propósito (`API_KEY=clave_invalida`)
+## 2. API key inválida a propósito (`API_KEY` con un valor inventado)
 
 Falla de inmediato y sin reintentar. Gemini responde 400 (`API_KEY_INVALID`), no 401, y el cliente lo trata como error de credencial.
 

@@ -1,6 +1,8 @@
 # Imagen del bot de campaña K7 (Bloque 37, hito H2).
-# Construir: docker build -t bot-k7:0.1 .
-# Probar sin clave: docker run --rm -p 127.0.0.1:8000:8000 -e SERVICIO_SIMULADO=1 bot-k7:0.1
+# Se construye sin secretos y se arranca con ellos (Bloque 38): la clave entra con --env-file, nunca aquí.
+# Construir: docker build -t bot-k7:0.2 .
+# Con Gemini: docker run --rm -p 127.0.0.1:8000:8000 --env-file .env bot-k7:0.2
+# Sin clave:  docker run --rm -p 127.0.0.1:8000:8000 -e SERVICIO_SIMULADO=1 bot-k7:0.2
 FROM python:3.13.18-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
