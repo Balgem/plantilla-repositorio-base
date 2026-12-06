@@ -30,6 +30,8 @@ COMANDOS = {
     # Módulo 3
     "ficha": ("crear_ficha.py", [], "crea el esqueleto de docs/ficha_diseno_funcional.md (Bloque 33)", "Módulo 3"),
     "verificar-ficha": ("verificar_ficha.py", [], "revisa la forma de las secciones 1 a 3 de la ficha (Bloque 33)", "Módulo 3"),
+    "resumen-ficha": ("resumen_ficha.py", [], "hechos de la ficha para quien la revisa (Bloque 34; acepta otra ruta)", "Módulo 3"),
+    "ficha-completa": ("verificar_ficha_completa.py", [], "verifica las 5 secciones y la revisión cruzada (Bloque 34)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),

@@ -32,8 +32,9 @@ FUNCIONALIDADES = [
     F("RF-06", 0.5, "otra", "Bloqueo de intentos de inyección (ya existe)", "deseable", False, False),
     F("RF-07", 2, "otra", "Procesar un archivo de chat simulado de un stream", "deseable", False, False),
     F("RF-11", 4, "rag", "Varias campañas, cada una con sus documentos", "deseable", False, False),
-    F("RF-08", 8, "otra", "Chat real de Twitch", "deseable", True, True),
-    F("RF-09", 12, "otra", "Panel web en vivo", "deseable", True, False),
+    F("RF-09", 3, "otra", "Página de métricas al terminar el stream", "deseable", False, False),
+    F("RF-08", 8, "otra", "Chat real de la plataforma, respuesta con @", "deseable", True, True),
+    F("RF-12", 2, "otra", "Respuesta por mensaje privado", "deseable", False, True),
 ]
 
 

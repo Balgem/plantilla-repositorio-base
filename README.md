@@ -107,10 +107,11 @@ También están el registro del ensayo (`docs/registro_ensayo_gate2.md`) y mi au
 
 ## Módulo 3
 
-La ficha de diseño funcional está en `docs/ficha_diseno_funcional.md` (secciones 1 a 3), con el diagrama en `docs/diagrama_arquitectura.png`.
+La ficha de diseño funcional está en `docs/ficha_diseno_funcional.md` (las cinco secciones), con el diagrama en `docs/diagrama_arquitectura.png` y la revisión cruzada en `docs/revision_alcance.md`.
 
 ```bash
-python3 main.py verificar-ficha   # revisa la forma de la ficha
+python3 main.py ficha-completa    # verifica las 5 secciones y la revisión
+python3 main.py resumen-ficha     # los hechos de la ficha, para quien la revisa
 python3 main.py presupuesto       # revisa si el MVP cabe en las horas (--horas N)
 ```
 
