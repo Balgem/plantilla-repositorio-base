@@ -1,0 +1,40 @@
+# Composición del bot de campaña K7 (Bloque 38): la API y un chat simulado que le habla.
+# Arrancar:  docker compose up -d --build      Detener: docker compose down
+# Las variables salen del .env (cp .env.example .env). Aquí no hay ningún valor secreto escrito.
+name: bot-k7
+
+services:
+  api:
+    build: .
+    image: bot-k7/api:0.3
+    environment:
+      # Mismo criterio que el servicio: GEMINI_API_KEY y, si no está, API_KEY.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-${API_KEY:-}}
+      CLAVE_HUELLAS: ${CLAVE_HUELLAS:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      SERVICIO_SIMULADO: ${SERVICIO_SIMULADO:-0}
+    volumes:
+      # El índice y los logs sobreviven a docker compose down: el índice no se recalcula en cada arranque.
+      - indice:/app/vectorstore
+      - registros:/app/logs
+    ports:
+      # Solo desde este equipo (127.0.0.1). 8001 y no 8000, que suele estar ocupado por otros servicios.
+      - "127.0.0.1:8001:8000"
+
+  chat:
+    build: ./interfaz
+    image: bot-k7/chat:0.1
+    environment:
+      # El nombre del servicio es la dirección dentro de la red de la composición; localhost sería el propio chat.
+      API_URL: http://api:8000
+      API_TIMEOUT: ${API_TIMEOUT:-60}
+    ports:
+      - "127.0.0.1:8081:8000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  indice:
+  registros:

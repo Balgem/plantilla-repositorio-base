@@ -34,7 +34,7 @@ def obtener_servicio():
                 _servicio = servicio_rag.crear_servicio(simulado=simulado(), consola=False)
             except SystemExit as error:  # crear_servicio sale así cuando no hay clave
                 motivo = str(error).splitlines()[0]
-                raise ServicioNoDisponible(f"{motivo} Sin clave: SERVICIO_SIMULADO=1 uvicorn servicio.main:app") from None
+                raise ServicioNoDisponible(f"{motivo} Para probar sin clave: SERVICIO_SIMULADO=1 (en .env con docker compose).") from None
             except Exception as error:
                 # Armar el índice llama a Gemini (embeddings): una clave inválida o sin conexión cae aquí.
                 # Se registra solo el tipo de error (el mensaje podría traer datos de la petición) y se reintenta

@@ -39,6 +39,8 @@ COMANDOS = {
     "dockerfile": ("verificar_dockerfile.py", [], "revisa las reglas del Dockerfile sin construirlo (Bloque 37)", "Módulo 3"),
     "imagen": ("verificar_imagen.py", [], "arranca la imagen y la verifica (Bloque 37; acepta nombre:etiqueta)", "Módulo 3"),
     "secretos": ("buscar_secretos.py", [], "busca claves en archivos, git y la imagen (Bloque 38; acepta nombre:etiqueta)", "Módulo 3"),
+    "stack": ("verificar_stack.py", [], "levanta la composicion (API + chat), la prueba y la apaga (Bloque 38)", "Módulo 3"),
+    "entrega": ("verificar_entrega.py", [], "revisa que la entrega de la Unidad 3.3 este completa (Bloque 38)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),

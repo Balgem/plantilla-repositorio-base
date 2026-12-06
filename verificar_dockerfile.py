@@ -6,6 +6,7 @@ Uso:
 """
 import re
 import sys
+from pathlib import Path
 
 SECRETOS = re.compile(r"KEY|TOKEN|SECRET|PASSWORD", re.IGNORECASE)
 IGNORAR_MINIMO = (".env", ".git", ".venv", "venv")  # mi entorno se llama venv, no .venv
@@ -93,14 +94,17 @@ def sin_secretos(ins):
 
 
 def ignora_lo_sensible(_):
-    texto = leer(".dockerignore")
+    # El .dockerignore que cuenta es el de la carpeta de construcción, junto al Dockerfile:
+    # para interfaz/Dockerfile es interfaz/.dockerignore, no el de la raíz.
+    ruta = CONTEXTO / ".dockerignore"
+    texto = leer(ruta)
     if texto is None:
-        return False, "no existe .dockerignore"
+        return False, f"no existe {ruta.as_posix()}"
     lineas = {ln.strip() for ln in texto.splitlines()}
     faltan = [e for e in IGNORAR_MINIMO if e not in lineas]
     if faltan:
-        return False, f"el .dockerignore no excluye {faltan}"
-    return True, "excluye .env, .git, .venv y venv"
+        return False, f"{ruta.as_posix()} no excluye {faltan}"
+    return True, f"{ruta.as_posix()} excluye .env, .git, .venv y venv"
 
 
 def con_salud(ins):
@@ -119,7 +123,12 @@ COMPROBACIONES = [
 ]
 
 
+CONTEXTO = Path(".")  # carpeta de construcción; ejecutar() la fija según la ruta del Dockerfile
+
+
 def ejecutar(ruta):
+    global CONTEXTO
+    CONTEXTO = Path(ruta).parent
     texto = leer(ruta)
     if texto is None:
         print(f"No se encontro {ruta}.")
