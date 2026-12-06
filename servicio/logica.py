@@ -13,7 +13,11 @@ _candado = threading.Lock()  # FastAPI atiende varias peticiones a la vez: que s
 
 
 class ServicioNoDisponible(RuntimeError):
-    """El servicio no se pudo armar (por ejemplo, falta la clave de Gemini)."""
+    """No se puede responder ahora: falta la clave, o fallaron Gemini o el índice. trace_id, si la consulta llegó a tener uno."""
+
+    def __init__(self, mensaje: str, trace_id: str | None = None):
+        super().__init__(mensaje)
+        self.trace_id = trace_id
 
 
 def simulado() -> bool:
@@ -37,4 +41,9 @@ def responder(pregunta: str) -> dict:
     import logging_rag
 
     s = obtener_servicio()
-    return logging_rag.responder(pregunta, s.buscar, s.modelo, s.nombre_modelo)
+    resultado = logging_rag.responder(pregunta, s.buscar, s.modelo, s.nombre_modelo)
+    if resultado["estado"] in ("error_modelo", "error_recuperacion"):
+        # Antes salía un 200 con "(sin respuesta)": un error que el cliente no podía distinguir.
+        raise ServicioNoDisponible("No se pudo generar la respuesta ahora. Intenta de nuevo en unos segundos.",
+                                   trace_id=resultado["trace_id"])
+    return resultado

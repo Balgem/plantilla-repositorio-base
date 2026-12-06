@@ -33,7 +33,7 @@ COMANDOS = {
     "resumen-ficha": ("resumen_ficha.py", [], "hechos de la ficha para quien la revisa (Bloque 34; acepta otra ruta)", "Módulo 3"),
     "ficha-completa": ("verificar_ficha_completa.py", [], "verifica las 5 secciones y la revisión cruzada (Bloque 34)", "Módulo 3"),
     "api": (None, ["-m", "uvicorn", "servicio.main:app", "--reload"], "la API en http://127.0.0.1:8000/docs (Bloque 35; --port N)", "Módulo 3"),
-    "verificar-servicio": ("verificar_servicio.py", [], "criterios CA-01 a CA-03 contra la API (Bloque 35; --simulado)", "Módulo 3"),
+    "verificar-servicio": ("verificar_servicio.py", [], "criterios de H1 contra la API (Bloques 35-36; --simulado)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),

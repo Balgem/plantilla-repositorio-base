@@ -1,4 +1,4 @@
-"""Verifica la API contra los criterios de aceptación de H1 (CA-01 a CA-03) y su documentación (Bloque 35).
+"""Verifica la API contra los criterios de aceptación de H1 (CA-01 a CA-03 y CA-16) y su documentación (Bloques 35 y 36).
 
 Uso, desde la raíz del repositorio:
     python3 verificar_servicio.py               con Gemini (usa la clave de .env; 2 consultas, menos de 0,001 USD)
@@ -44,12 +44,17 @@ def docs_navegables():
 
 def campos_documentados():
     esquemas = esquema()["components"]["schemas"]
-    sin = [f"{nombre}.{campo}" for nombre in ("Consulta", "Respuesta", "Salud")
+    sin = [f"{nombre}.{campo}" for nombre in ("Consulta", "Respuesta", "Salud", "ErrorRespuesta", "CampoInvalido")
            for campo, datos in esquemas[nombre]["properties"].items() if "description" not in datos]
     if sin:
         return False, f"sin descripcion: {sin}"
     ejemplo = esquemas["Consulta"]["properties"]["pregunta"].get("examples")
     return ejemplo == [PREGUNTA_CA01], f"todos los campos con descripcion; ejemplo de /docs: {ejemplo}"
+
+
+def errores_documentados():
+    declarados = sorted(esquema()["paths"]["/consultas"]["post"]["responses"])
+    return declarados == ["200", "422", "503"], f"POST /consultas documenta: {declarados}"
 
 
 def arranca_sin_servicio():
@@ -62,7 +67,7 @@ def arranca_sin_servicio():
 def ca_01():
     r = consultar(PREGUNTA_CA01)
     if r.status_code != 200:
-        return False, f"estado {r.status_code}: {r.json().get('detail')}"
+        return False, f"estado {r.status_code}: {r.json().get('mensaje')}"
     return set(r.json()) == {"respuesta", "fuentes", "trace_id"}, f"estado 200, campos {sorted(r.json())}"
 
 
@@ -78,13 +83,27 @@ def ca_03():
     return ok, f"fuentes: {datos['fuentes']}, respuesta: {datos['respuesta']!r}"
 
 
+def ca_16():
+    evidencias, ok = [], True
+    for nombre, pregunta in (("vacia", ""), ("501 caracteres", "a" * 501)):
+        r = cliente.post("/consultas", json={"pregunta": pregunta})
+        datos = r.json()
+        cumple = (r.status_code == 422 and datos.get("codigo") == "entrada_invalida"
+                  and any(c["campo"] == "pregunta" for c in datos.get("campos", [])))
+        ok = ok and cumple
+        evidencias.append(f"{nombre}: {r.status_code} {datos.get('codigo')}")
+    return ok, "; ".join(evidencias)
+
+
 COMPROBACIONES = [
     ("DOC-1", "documentacion en /docs", docs_navegables, False),
     ("DOC-2", "campos documentados y ejemplo de CA-01", campos_documentados, False),
+    ("DOC-3", "errores 422 y 503 documentados", errores_documentados, False),
     ("ARR-1", "arranca sin armar el servicio", arranca_sin_servicio, False),
     ("CA-01", "JSON con respuesta, fuentes y trace_id", ca_01, False),
     ("CA-02", "fuente 02_precio_y_compra.md y 59.990", ca_02, True),
     ("CA-03", "sin el dato: 'No tengo' y fuentes vacia", ca_03, True),
+    ("CA-16", "pregunta vacia o de 501 caracteres: 422", ca_16, False),
 ]
 
 

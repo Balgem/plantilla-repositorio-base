@@ -122,7 +122,7 @@ El RAG ahora también se puede usar por HTTP. El código está en `servicio/`, s
 ```bash
 python3 main.py api                          # http://127.0.0.1:8000/docs
 SERVICIO_SIMULADO=1 python3 main.py api      # sin clave (respuestas simuladas)
-python3 main.py verificar-servicio           # CA-01 a CA-03 con Gemini (2 consultas)
+python3 main.py verificar-servicio           # CA-01 a CA-03 y CA-16 con Gemini (2 consultas)
 python3 main.py verificar-servicio --simulado
 ```
 
@@ -135,7 +135,16 @@ python3 main.py verificar-servicio --simulado
 curl -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿cuánto cuesta el K7?"}'
 ```
 
-El índice y el modelo se arman en la primera consulta, así que la API arranca y muestra `/docs` sin clave. Si falta la clave, `/consultas` responde 503 con el motivo.
+El índice y el modelo se arman en la primera consulta, así que la API arranca y muestra `/docs` sin clave.
+
+Todos los errores tienen la misma forma, `{"codigo": ..., "mensaje": ...}`, y nunca repiten lo que envió el cliente:
+
+| Estado | `codigo` | Cuándo |
+|---|---|---|
+| 422 | `entrada_invalida` | La pregunta falta, no es texto o no tiene entre 2 y 500 caracteres (el máximo de un mensaje de Twitch). `campos` dice cuál falla |
+| 404 / 405 | `no_encontrado` / `metodo_no_permitido` | Ruta inexistente o método equivocado |
+| 503 | `servicio_no_disponible` | Falta la clave, o Gemini o el índice no respondieron. Trae el `trace_id` para buscarla en los logs |
+| 500 | `error_interno` | Algo inesperado. El cliente recibe un mensaje genérico; el detalle queda solo en el servidor |
 
 ## Comandos
 

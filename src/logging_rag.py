@@ -187,12 +187,15 @@ def armar_publicacion(texto: str, citas: dict[int, str]) -> dict:
 
 
 def responder(pregunta: str, buscar, modelo, nombre_modelo: str = "gemini-3.5-flash-lite") -> dict:
-    """Responde una pregunta del chat. Devuelve trace_id, respuesta y fuentes; nunca lanza excepciones de la API."""
+    """Responde una pregunta del chat. Devuelve trace_id, respuesta, fuentes y estado; nunca lanza excepciones de la API.
+
+    estado: "ok", "bloqueada" (intento de inyección), "error_recuperacion" o "error_modelo".
+    """
     token = trace_id_var.set("trace-" + uuid.uuid4().hex[:8])  # uno nuevo por consulta, nunca global
     trace_id = trace_id_var.get()
 
-    def salida(respuesta, fuentes=()):
-        return {"trace_id": trace_id, "respuesta": respuesta, "fuentes": list(fuentes)}
+    def salida(respuesta, fuentes=(), estado="ok"):
+        return {"trace_id": trace_id, "respuesta": respuesta, "fuentes": list(fuentes), "estado": estado}
 
     try:
         prompt = prompt_activo()  # la versión aprobada del registro (Bloque 32); su huella queda en el log
@@ -202,13 +205,13 @@ def responder(pregunta: str, buscar, modelo, nombre_modelo: str = "gemini-3.5-fl
         if patrones_pregunta:  # inyección directa: no se busca, no se llama al modelo
             evento("pregunta_descartada_por_inyeccion", logging.WARNING, n_patrones=len(patrones_pregunta),
                    patrones=patrones_pregunta)
-            return salida(SIN_RESPUESTA)
+            return salida(SIN_RESPUESTA, estado="bloqueada")
 
         try:
             chunks = buscar(pregunta)
         except Exception as error:  # embedding de la pregunta o Chroma: red, cuota, índice inexistente
             evento("error_recuperacion", logging.ERROR, tipo=type(error).__name__)
-            return salida(SIN_RESPUESTA)
+            return salida(SIN_RESPUESTA, estado="error_recuperacion")
         evento("documentos_recuperados", n=len(chunks), ids=[c.id for c in chunks])
         limpios, descartados = filtrar_documentos_sospechosos(chunks)
         evento("contexto_filtrado", n_limpios=len(limpios), n_descartados=len(descartados))
@@ -222,7 +225,7 @@ def responder(pregunta: str, buscar, modelo, nombre_modelo: str = "gemini-3.5-fl
             respuesta = modelo.invoke(mensajes)
         except Exception as error:
             evento("error_modelo", logging.ERROR, tipo=type(error).__name__)
-            return salida(SIN_RESPUESTA)
+            return salida(SIN_RESPUESTA, estado="error_modelo")
         registrar_consumo(respuesta, nombre_modelo)
 
         texto = texto_de_salida(respuesta.content).strip()
