@@ -253,6 +253,21 @@ python3 main.py registrar-pruebas             # además escribe docs/registro_pr
 
 V-01 y V-02 revisan el contenido de respuestas reales, así que solo corren con Gemini. El registro entregado es de una corrida con Gemini.
 
+### Ejecución de extremo a extremo con datos simulados (Bloque 40)
+
+Los escenarios de `escenarios.py` se ejecutan como lo haría un viewer: por el chat simulado, que llama a la API, que recorre la cadena completa dentro de la composición. Con datos simulados no hace falta la clave de Gemini, y el resultado se repite igual en cada corrida: el corpus y el índice son los reales, y lo simulado son los embeddings y el modelo (`src/simulacion.py`).
+
+```bash
+SERVICIO_SIMULADO=1 docker compose up -d --build --wait   # la composición en modo simulado
+python3 ejecutar_escenarios.py --dos-veces                # 15 de 18, y la segunda corrida da lo mismo
+python3 ejecutar_escenarios.py --destino api              # directo a la API, para diagnosticar
+python3 diagnostico.py "¿cuánto cuesta el K7?"            # la cadena paso a paso con una pregunta
+python3 verificar_ejecucion.py                            # escenarios, bitácora, repetición: 4 de 5
+docker compose up -d --wait                               # de vuelta a Gemini (con la clave del .env)
+```
+
+Cómo se llegó a 15 de 18, con cada intento (también los descartados) y las tres fallas que quedan con su clasificación: `docs/bitacora_ajustes.md`.
+
 ### Pruebas parciales (Bloque 39)
 
 Cada componente de la cadena tiene sus pruebas en `tests/parciales/`, sin red, sin clave y sin Docker, con una prueba de contrato (la forma de lo que entrega al siguiente). El plan, con el defecto que se introdujo para comprobar cada archivo, está en `docs/pruebas_parciales.md`.

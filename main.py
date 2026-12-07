@@ -42,6 +42,8 @@ COMANDOS = {
     "stack": ("verificar_stack.py", [], "levanta la composicion (API + chat), la prueba y la apaga (Bloque 38)", "Módulo 3"),
     "entrega": ("verificar_entrega.py", [], "revisa que la entrega de la Unidad 3.3 este completa (Bloque 38)", "Módulo 3"),
     "parciales": ("verificar_parciales.py", [], "revisa el plan y las pruebas parciales de cada componente (Bloque 39)", "Módulo 3"),
+    "escenarios": ("ejecutar_escenarios.py", [], "ejecuta los escenarios de extremo a extremo por el chat (Bloque 40)", "Módulo 3"),
+    "ejecucion": ("verificar_ejecucion.py", [], "verifica la ejecucion de extremo a extremo y su bitacora (Bloque 40)", "Módulo 3"),
     "presupuesto": ("src/presupuesto_alcance.py", [], "revisa si el MVP cabe en las horas (Bloque 33; --horas N)", "Módulo 3"),
     # Gate 2
     "servicio": ("servicio_rag.py", [], "servicio RAG de punta a punta: índice, consultas con fuente, supervisión", "Gate 2"),

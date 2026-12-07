@@ -33,30 +33,12 @@ class Servicio:
     simulado: bool
 
 
-def _modelo_simulado():
-    """Responde con el primer fragmento del contexto y lo cita como [1]: la cita la convierte el CÓDIGO en la
-    fuente real (metadata del chunk), no viene escrita en el texto del modelo (lección del ensayo del Gate 2)."""
-    import re
+def _modelo_simulado(corpus=None):
+    """El modelo simulado vive en src/simulacion.py (Bloque 40). Recibe el texto del corpus para saber qué
+    palabras puede conocer."""
+    from simulacion import modelo_simulado
 
-    from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-    from langchain_core.messages import AIMessage
-    from langchain_core.outputs import ChatGeneration, ChatResult
-
-    class ModeloSimulado(FakeMessagesListChatModel):
-        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            humano = messages[-1].content
-            fragmento = re.search(r"\[1\] (.+)", humano)
-            if fragmento:
-                cuerpo = re.sub(r"^#+ .*?\bK7\s+", "", fragmento.group(1))  # sin el título "# ... del K7"
-                texto = f"{cuerpo.split('. ')[0].rstrip('.')} [1]."
-            else:
-                texto = "No tengo ese dato del K7."
-            mensaje = AIMessage(content=texto, usage_metadata={"input_tokens": len(humano) // 4,
-                                                               "output_tokens": len(texto) // 4,
-                                                               "total_tokens": (len(humano) + len(texto)) // 4})
-            return ChatResult(generations=[ChatGeneration(message=mensaje)])
-
-    return ModeloSimulado(responses=[AIMessage(content="")])
+    return modelo_simulado(corpus)
 
 
 def crear_servicio(simulado: bool = False, carpeta_indice: Path | None = None,
@@ -71,9 +53,10 @@ def crear_servicio(simulado: bool = False, carpeta_indice: Path | None = None,
     lr.configurar_logging(archivo_logs, consola=consola)
     chunks = ic.partir_en_chunks(ic.cargar_corpus())
     if simulado:
-        from langchain_core.embeddings import DeterministicFakeEmbedding
+        from simulacion import embeddings_simulados
 
-        embeddings, modelo, nombre = DeterministicFakeEmbedding(size=768), _modelo_simulado(), "simulado"
+        corpus = " ".join(c.page_content for c in chunks)
+        embeddings, modelo, nombre = embeddings_simulados(), _modelo_simulado(corpus), "simulado"
         carpeta = carpeta_indice or Path(tempfile.mkdtemp(prefix="indice_simulado_"))
     else:
         load_dotenv()

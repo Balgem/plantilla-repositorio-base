@@ -1,6 +1,6 @@
 # Plan de pruebas parciales
 
-Bot de campaña K7, Bloque 39. Una fila por cada pieza de la cadena con lógica propia, en el orden en que pasa un mensaje del chat: se prepara el corpus, se filtra la pregunta, se buscan y filtran los fragmentos, se arma el prompt, Gemini responde, se adapta y filtra su salida y se arma lo que se publica. Se suman la configuración y la privacidad de los logs.
+Bot de campaña K7, Bloque 39. Una fila por cada pieza de la cadena con lógica propia, en el orden en que pasa un mensaje del chat: se prepara el corpus, se filtra la pregunta, se buscan y filtran los fragmentos, se arma el prompt, Gemini responde, se adapta y filtra su salida y se arma lo que se publica. Se suman la configuración, la privacidad de los logs y, desde el Bloque 40, las piezas simuladas (embeddings y modelo) con que se ejecuta la solución de extremo a extremo.
 
 Todas las pruebas están en `tests/parciales/`: no usan red, ni la clave de Gemini, ni Docker, ni el `.env` real. Comprobado con `python3 verificar_parciales.py` y con `python3 -m pytest tests/parciales -q`.
 
@@ -15,6 +15,7 @@ Todas las pruebas están en `tests/parciales/`: no usan red, ni la clave de Gemi
 | armar_publicacion | texto del modelo con citas y las citas | dict con respuesta, fuentes, quitadas_sin_cita y filtro_actuo | textos del modelo escritos a mano | tests/parciales/test_publicacion.py | repite las fuentes | sí |
 | configuración (servicio/config.py) | variables de entorno y archivo .env | entorno, clave, estado del modelo | monkeypatch con valores falsos y un .env temporal | tests/parciales/test_config.py | pedir la clave sin ella ya no falla | sí |
 | privacidad (src/privacidad.py) | mensaje de un viewer | tipos de dato personal, texto redactado, huella | clave de huellas falsa (tests/conftest.py) | tests/parciales/test_privacidad.py | redactar deja el dato personal | sí |
+| simulación (src/simulacion.py, Bloque 40) | textos del corpus; mensajes con contexto y pregunta | vectores repetibles que se parecen si comparten palabras; respuesta citada o No tengo ese dato del K7. | mensajes armados con construir_mensajes y chunks escritos a mano | tests/parciales/test_simulacion.py | cuesta deja de contar como precio | sí |
 
 ## Cómo repetir cada defecto
 
@@ -30,6 +31,7 @@ python3 verificar_defectos.py src/agente_con_herramientas.py 'if link == LINK_OF
 python3 verificar_defectos.py src/logging_rag.py 'fuentes += [citas[n] for n in validos if citas[n] not in fuentes]' 'fuentes += [citas[n] for n in validos]' tests/parciales/test_publicacion.py
 python3 verificar_defectos.py servicio/config.py 'if not clave:' 'if False:' tests/parciales/test_config.py
 python3 verificar_defectos.py src/privacidad.py 'return f"[{nombre}]"' 'return m.group(0)' tests/parciales/test_privacidad.py
+python3 verificar_defectos.py src/simulacion.py 'SINONIMOS = {"cuest": "preci",' 'SINONIMOS = {"nada": "preci",' tests/parciales/test_simulacion.py
 ```
 
 Defectos adicionales, distintos de los de la tabla (también detectados):
