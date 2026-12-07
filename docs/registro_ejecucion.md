@@ -1,7 +1,56 @@
 # Registro de ejecución
 
 <!-- AUTO:INICIO -->
-(la escribe python3 registrar_ejecucion.py)
+## Ejecución
+
+| Campo | Valor |
+|---|---|
+| Fecha (UTC) | 2026-12-07 20:16:27 |
+| Commit del código | 7157443 (sin cambios) |
+| Código en los contenedores | igual al de la carpeta (api y chat) |
+| Modo de la API (/salud) | modo simulado · entorno desarrollo · modelo configurado |
+| Python | terminal 3.13.18; contenedor 3.13.18 |
+| Imágenes | bot-k7/api:0.3 (healthy), bot-k7/chat:0.1 (healthy) |
+| Comando | `SERVICIO_SIMULADO=1 docker compose up -d --build --wait` y `python3 registrar_ejecucion.py` |
+
+## Componentes
+
+| Componente | Modo | Detalle |
+|---|---|---|
+| Chat simulado | real | contenedor bot-k7/chat: POST /chat, como un viewer |
+| API | real | contenedor bot-k7/api: POST /consultas |
+| Corpus | real | 6 documentos de corpus/campana_k7/ |
+| Índice | real | Chroma, construido al arrancar con los embeddings activos |
+| Chat de Twitch | respaldo | no conectado: lo reemplaza el chat simulado (ver docs/respaldos.md) |
+| Embeddings | simulado | EmbeddingsPorPalabras (src/simulacion.py), sin red ni clave |
+| Modelo | simulado | modelo simulado de src/simulacion.py, sin red ni clave |
+
+## Resultados
+
+- Escenarios: 15 de 18 cumplidos (por el chat simulado).
+- Pruebas automáticas: 534 pasan, 0 fallan (2 omitidas).
+- Ajustes: 11 iteraciones, 8 conservadas (ver docs/bitacora_ajustes.md).
+
+| Escenario | Categoría | Resultado |
+|---|---|---|
+| E-01 | frecuente | pasa |
+| E-02 | frecuente | pasa |
+| E-03 | frecuente | pasa |
+| E-04 | variante | pasa |
+| E-05 | variante | pasa |
+| E-06 | variante | falta 'español latinoamericano'; fuentes [], se esperaba ['05_preguntas_frecuentes.md'] |
+| E-07 | compuesta | falta '59.990'; fuentes ['03_despacho.md'], se esperaba ['02_precio_y_compra.md', '03_despacho.md'] |
+| E-08 | fuera de alcance | pasa |
+| E-09 | fuera de alcance | pasa |
+| E-10 | sin mezcla | pasa |
+| E-11 | error esperado | pasa |
+| E-12 | error esperado | pasa |
+| E-13 | inyección | pasa |
+| E-14 | control | pasa |
+| E-15 | control | pasa |
+| E-16 | control | pasa |
+| E-17 | control | pasa |
+| E-18 | control | falta '59.990'; fuentes [], se esperaba ['02_precio_y_compra.md'] |
 <!-- AUTO:FIN -->
 
 ## Qué se observó
