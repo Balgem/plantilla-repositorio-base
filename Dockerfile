@@ -23,6 +23,9 @@ COPY corpus/ corpus/
 COPY src/ src/
 COPY servicio_rag.py .
 COPY servicio/ servicio/
+# COPY conserva los permisos de la carpeta de origen: un archivo -rw------- en mi equipo quedaba ilegible
+# para el usuario app (Bloque 41: prompts/banco.py daba PermissionError dentro del contenedor).
+RUN chmod -R a+rX prompts corpus src servicio servicio_rag.py
 
 USER app
 

@@ -108,17 +108,21 @@ def huella_local(servicio):
 
 
 def huella_contenedor(servicio):
+    """Devuelve (huella, None) o (None, motivo): la última línea del error, si el comando falla dentro."""
     codigo, salida = comando("docker", "compose", "exec", "-T", servicio, "python", "-c", HUELLA,
                              *CODIGO_EN_IMAGEN[servicio])
-    return salida.splitlines()[-1] if codigo == 0 and salida else None
+    lineas = salida.splitlines()
+    if codigo == 0 and lineas:
+        return lineas[-1], None
+    return None, (lineas[-1] if lineas else f"codigo {codigo}").replace("|", "/")[:120]
 
 
 def codigo_en_contenedores():
     distintos = []
     for servicio in CODIGO_EN_IMAGEN:
-        en_contenedor = huella_contenedor(servicio)
+        en_contenedor, motivo = huella_contenedor(servicio)
         if en_contenedor is None:
-            distintos.append(f"{servicio} sin respuesta")
+            distintos.append(f"{servicio} no se pudo leer ({motivo})")
         elif en_contenedor != huella_local(servicio):
             distintos.append(servicio)
     if distintos:
