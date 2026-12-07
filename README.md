@@ -253,6 +253,18 @@ python3 main.py registrar-pruebas             # además escribe docs/registro_pr
 
 V-01 y V-02 revisan el contenido de respuestas reales, así que solo corren con Gemini. El registro entregado es de una corrida con Gemini.
 
+### Pruebas parciales (Bloque 39)
+
+Cada componente de la cadena tiene sus pruebas en `tests/parciales/`, sin red, sin clave y sin Docker, con una prueba de contrato (la forma de lo que entrega al siguiente). El plan, con el defecto que se introdujo para comprobar cada archivo, está en `docs/pruebas_parciales.md`.
+
+```bash
+python3 -m pytest tests/parciales -q           # 48 pruebas de 9 componentes
+python3 verificar_parciales.py                 # plan, contratos, aislamiento y defectos: 5 de 5
+python3 verificar_defectos.py servicio/config.py 'if not clave:' 'if False:' tests/parciales/test_config.py
+```
+
+`verificar_defectos.py` rompe el código en una copia temporal y dice si alguna prueba lo nota; el código real no cambia.
+
 ### Contenedor (H2)
 
 La imagen usa Python 3.13 (el mismo de mi Mac) y solo las dependencias de ejecución (`requirements.txt`); las de prueba están en `requirements-dev.txt`. Corre como el usuario `app`, sin la clave dentro, y Docker revisa `/salud` cada 10 s.

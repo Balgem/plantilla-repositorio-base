@@ -163,9 +163,16 @@ def construir_mensajes(pregunta: str, chunks, instrucciones: str | None = None) 
 RESPUESTA_SIN_CONTEXTO = "No tengo información verificada sobre eso."
 
 
+CITA_TRAS_PUNTO = re.compile(r"([.!?])((?:\s*\[\d+\])+)")
+
+
 def armar_publicacion(texto: str, citas: dict[int, str]) -> dict:
     """Arma el texto a publicar: solo frases con cita válida (o que admiten no saber), con la fuente al final."""
     publicadas, fuentes, quitadas_sin_cita, filtro_actuo = [], [], 0, False
+    # El prompt pide citar "como [1]" sin decir dónde: si el modelo escribe "Cuesta 59.990 CLP. [1]", la cita
+    # queda después del punto y, al partir en frases, se pegaba a la frase siguiente (Bloque 39, prueba parcial).
+    # Se mueve antes del punto: "Cuesta 59.990 CLP [1]."
+    texto = CITA_TRAS_PUNTO.sub(lambda m: f"{m.group(2)}{m.group(1)}", texto)
     for frase in [f for f in re.split(r"(?<=[.!?])\s+", texto.strip()) if f]:
         validos = [int(n) for n in re.findall(r"\[(\d+)\]", frase) if int(n) in citas]
         if not validos and not ADMITE_NO_SABER.search(frase):
@@ -174,7 +181,7 @@ def armar_publicacion(texto: str, citas: dict[int, str]) -> dict:
         sin_corchetes = re.sub(r"\s*\[\d+\]", "", frase)
         limpia = filtrar_salida(sin_corchetes)
         filtro_actuo = filtro_actuo or limpia != sin_corchetes
-        if limpia == SIN_RESPUESTA:  # la capa 4 la quitó entera: tampoco cuenta su fuente
+        if limpia == SIN_RESPUESTA or not limpia.strip():  # la capa 4 la quitó entera, o quedó solo la cita
             continue
         publicadas.append(limpia)
         fuentes += [citas[n] for n in validos if citas[n] not in fuentes]
