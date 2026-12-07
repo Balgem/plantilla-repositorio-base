@@ -253,6 +253,17 @@ python3 main.py registrar-pruebas             # además escribe docs/registro_pr
 
 V-01 y V-02 revisan el contenido de respuestas reales, así que solo corren con Gemini. El registro entregado es de una corrida con Gemini.
 
+### Registro de la ejecución completa (Bloque 41)
+
+`docs/registro_ejecucion.md` es la evidencia de una corrida: con qué commit, si los contenedores corrían ese código, en qué modo (simulado o Gemini, leído de `/salud`), qué piezas eran reales, simuladas o de respaldo, y qué resultó. La zona entre `AUTO:INICIO` y `AUTO:FIN` la escribe el generador; las tres secciones de abajo (qué se observó, qué no se probó y el siguiente paso) las escribe una persona y el generador no las toca. El inventario de piezas y el respaldo de Twitch están en `docs/respaldos.md`.
+
+```bash
+git status --short                                        # el código confirmado antes de registrar
+SERVICIO_SIMULADO=1 docker compose up -d --build --wait   # --build: los contenedores con el código del commit
+python3 registrar_ejecucion.py                            # reescribe solo la zona automática
+python3 verificar_registro.py                             # 6 de 6 (no necesita la composición)
+```
+
 ### Ejecución de extremo a extremo con datos simulados (Bloque 40)
 
 Los escenarios de `escenarios.py` se ejecutan como lo haría un viewer: por el chat simulado, que llama a la API, que recorre la cadena completa dentro de la composición. Con datos simulados no hace falta la clave de Gemini, y el resultado se repite igual en cada corrida: el corpus y el índice son los reales, y lo simulado son los embeddings y el modelo (`src/simulacion.py`).
