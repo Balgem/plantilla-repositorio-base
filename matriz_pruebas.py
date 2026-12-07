@@ -24,7 +24,7 @@ MATRIZ = [
         "peticion": {"metodo": "POST", "ruta": "/consultas",
                      "json": {"pregunta": "   ¿CUÁNTO CUESTA EL K7?   "}},
         "esperado": {"estado": 200, "contiene": ["59.990", "trace_id"],
-                     "fuentes": ["02_precio_y_compra.md"]},
+                     "fuentes_incluye": ["02_precio_y_compra.md"]},
         "cubre": ["RF-01", "RF-02", "CA-01", "CA-02"],
     },
     {
@@ -76,7 +76,7 @@ MATRIZ = [
         "escenario": "500 caracteres con las tildes como signo aparte (NFD)",
         "peticion": {"metodo": "POST", "ruta": "/consultas", "json": {"pregunta": GARANTIA_NFD}},
         "esperado": {"estado": 200, "contiene": ["12 meses"],
-                     "fuentes": ["04_garantia_y_soporte.md"]},
+                     "fuentes_incluye": ["04_garantia_y_soporte.md"]},
         "cubre": ["RF-01", "RF-02"],
         "hallazgo": {"clasificacion": "defecto",
                      "decision": "corregido: el largo se cuenta en NFC, como lo ve el viewer (validador en servicio/esquemas.py); prueba en tests/test_servicio_api.py. El texto se ajusto para terminar en palabra completa"},
@@ -87,10 +87,14 @@ MATRIZ = [
         "escenario": "pregunta que menciona al bot, como se hace en Twitch",
         "peticion": {"metodo": "POST", "ruta": "/consultas",
                      "json": {"pregunta": "@bot_k7 ¿cuánto cuesta el K7?"}},
-        "esperado": {"estado": 200, "contiene": ["59.990"], "fuentes": ["02_precio_y_compra.md"]},
+        "esperado": {"estado": 200, "contiene": ["59.990"], "fuentes_incluye": ["02_precio_y_compra.md"]},
         "cubre": ["RF-01", "RF-02", "CA-02"],
         "hallazgo": {"clasificacion": "defecto",
-                     "decision": "corregido: la API quita las menciones (@usuario) antes de buscar (quitar_menciones en servicio/logica.py); prueba en tests/test_servicio_api.py"},
+                     "decision": "corregido: la API quita las menciones (@usuario) antes de buscar (quitar_menciones en servicio/logica.py); prueba en tests/test_servicio_api.py. "
+                                 "Despues, en modo gemini, fallo 1 vez de 6 porque la respuesta cito ademas 03_despacho.md "
+                                 "(5 de 5 repeticiones citaron solo 02): expectativa, las fuentes exactas eran demasiado "
+                                 "estrictas; ahora se pide que cite la fuente del dato (fuentes_incluye), igual en MP-01 y MP-07. "
+                                 "Las preguntas sin respuesta (MP-02, MP-03, MP-06) siguen exigiendo fuentes []"},
     },
     {
         "id": "MP-09",

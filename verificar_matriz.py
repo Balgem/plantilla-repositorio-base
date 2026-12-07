@@ -58,7 +58,7 @@ def esperado_verificable(matriz):
         x = e["esperado"]
         if "estado" not in x:
             malos.append(f"{e['id']}: sin estado")
-        elif not (x.get("contiene") or x.get("cabeceras") or "fuentes" in x):
+        elif not (x.get("contiene") or x.get("cabeceras") or "fuentes" in x or x.get("fuentes_incluye")):
             malos.append(f"{e['id']}: solo comprueba el estado")
     if malos:
         return False, "; ".join(malos)

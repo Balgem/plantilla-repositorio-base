@@ -73,14 +73,19 @@ def motivos_de_falla(esperado, respuesta):
         valor_real = respuesta.headers.get(nombre)
         if valor_real != valor_esperado:
             motivos.append(f"cabecera {nombre} {valor_real!r}, se esperaba {valor_esperado!r}")
-    if "fuentes" in esperado:
+    if "fuentes" in esperado or "fuentes_incluye" in esperado:
         try:
             datos = respuesta.json()
             fuentes = datos.get("fuentes") if isinstance(datos, dict) else None
         except ValueError:
             fuentes = None
-        if fuentes != esperado["fuentes"]:
+        if "fuentes" in esperado and fuentes != esperado["fuentes"]:
             motivos.append(f"fuentes {fuentes}, se esperaba {esperado['fuentes']}")
+        # fuentes_incluye: la fuente del dato tiene que estar citada; con Gemini la respuesta puede sumar
+        # una frase de otro documento y citarlo (Bloque 42, MP-08 en modo gemini). "fuentes" sigue siendo exacta.
+        faltan = [f for f in esperado.get("fuentes_incluye", []) if not isinstance(fuentes, list) or f not in fuentes]
+        if faltan:
+            motivos.append(f"fuentes {fuentes}, no cita {faltan}")
     return motivos
 
 
@@ -151,6 +156,8 @@ def describir_esperado(e):
     partes += [f"{n}: {v}" for n, v in e.get("cabeceras", {}).items()]
     if "fuentes" in e:
         partes.append(f"fuentes {e['fuentes']}")
+    if "fuentes_incluye" in e:
+        partes.append(f"cita {e['fuentes_incluye']}")
     return visible("; ".join(partes))
 
 

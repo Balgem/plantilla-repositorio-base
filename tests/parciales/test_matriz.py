@@ -36,6 +36,13 @@ def test_compara_las_fuentes_y_las_cabeceras():
                        "fuentes ['x.md'], se esperaba []"]
 
 
+def test_fuentes_incluye_admite_una_fuente_de_mas_pero_no_que_falte_la_del_dato():
+    esperado = {"estado": 200, "fuentes_incluye": ["02.md"]}
+    assert motivos_de_falla(esperado, respuesta(200, "", {"fuentes": ["02.md", "03.md"]})) == []
+    assert motivos_de_falla(esperado, respuesta(200, "", {"fuentes": ["03.md"]})) == ["fuentes ['03.md'], no cita ['02.md']"]
+    assert motivos_de_falla(esperado, respuesta(200, "", None)) == ["fuentes None, no cita ['02.md']"]
+
+
 def test_el_registro_muestra_la_tilde_suelta_y_no_se_parte_con_una_barra(tmp_path):
     assert visible("envío") == "envi\\u0301o"  # la tilde suelta se ve; la compuesta queda igual
     assert visible("envío") == "envío"
