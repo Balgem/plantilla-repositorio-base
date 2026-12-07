@@ -94,6 +94,14 @@ Detiene y borra los dos contenedores y su red. El índice y los logs quedan guar
 - **`dependency failed to start: container bot-k7-api-1 is unhealthy`**, o el chat aparece `(unhealthy)`. La API no arrancó o se cayó: el chat solo está sano si llega a la API. Mira `docker compose logs api`.
 - **`ModuleNotFoundError: No module named 'httpx2'`** al correr un verificador. Falta activar el entorno: `source venv/bin/activate` y `pip install -r requirements-dev.txt`.
 
+## Limitaciones conocidas
+
+Lo que el servicio todavía no hace, declarado en la Matriz de Pruebas (`matriz_pruebas.py`, registro en `docs/matriz_pruebas.md`):
+
+- **Links medibles (RF-10) — escenarios MP-09 y MP-10.** La ruta `/r/{codigo}`, que registra la visita y redirige al link oficial, no existe todavía: la construye el hito H3.
+- **Interesados y reporte por la API (RF-03 y RF-05) — escenarios MP-11 y MP-12.** Existen en el agente del Módulo 2 (`src/agente_con_herramientas.py`, `src/reporte_marca.py`), pero no tienen ruta en la API: los conecta el hito H4.
+- **Con datos simulados, el bot responde por palabras** — escenarios E-06, E-07 y E-18 de `escenarios.py`: no reconoce sinónimos ("letra" y "tecla"), responde con un solo fragmento a una pregunta compuesta y trata como desconocida una palabra que el corpus no tiene ("porfa"). Clasificación en `docs/bitacora_ajustes.md`.
+
 ## Verificación cruzada
 
 El registro de la revisión de un par, siguiendo solo este README, está en `docs/verificacion_cruzada.md`.

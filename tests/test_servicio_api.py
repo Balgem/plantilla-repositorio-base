@@ -153,3 +153,27 @@ def test_si_falla_armar_el_indice_responde_503_y_reintenta(monkeypatch):
         assert r.status_code == 503 and "clave no es válida" in r.json()["mensaje"]
         assert "API key not valid" not in r.text
     assert len(llamadas) == 2 and logica._servicio is None
+
+
+# --- Bloque 42: hallazgos de la Matriz de Pruebas ---
+
+def test_el_largo_se_cuenta_como_lo_ve_el_viewer_no_por_su_codificacion():
+    # MP-07: 500 caracteres con las tildes como signo aparte (NFD) median 538 y se rechazaban con 422.
+    import unicodedata
+
+    from servicio.esquemas import Consulta
+
+    texto = "¿cuánto dura la garantía? " * 19 + "¿dura?"
+    nfd = unicodedata.normalize("NFD", texto)
+    assert len(texto) == 500 and len(nfd) > 500
+    assert Consulta(pregunta=nfd).pregunta == texto
+
+
+def test_la_mencion_al_bot_no_cuenta_como_parte_de_la_pregunta():
+    # MP-08: "@bot_k7 ¿cuánto cuesta el K7?" llegaba con "bot_k7" como si fuera parte de lo preguntado.
+    from servicio.logica import quitar_menciones
+
+    assert quitar_menciones("@bot_k7 ¿cuánto cuesta el K7?") == "¿cuánto cuesta el K7?"
+    assert quitar_menciones("hola @bot_k7, ¿precio?") == "hola ¿precio?"  # la coma de la mención se va con ella
+    assert quitar_menciones("@bot_k7") == "@bot_k7"  # si no queda nada, se responde lo que vino
+    assert quitar_menciones("escríbeme a ana@correo.cl") == "escríbeme a ana@correo.cl"  # un correo no es una mención

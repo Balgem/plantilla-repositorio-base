@@ -5,6 +5,7 @@ muestra /docs sin clave. Con SERVICIO_SIMULADO=1 usa embeddings y modelo simulad
 """
 import logging
 import os
+import re
 import threading
 
 import servicio_rag
@@ -46,9 +47,21 @@ def obtener_servicio():
     return _servicio
 
 
+MENCION = re.compile(r"(?<![\w@.])@\w{1,25}\b[,:]?")  # @usuario de Twitch (hasta 25 caracteres); no un correo
+
+
+def quitar_menciones(pregunta: str) -> str:
+    """Quita las menciones (@bot_k7): en Twitch se le escribe al bot así, y el nombre no es parte de lo que
+    se pregunta (Bloque 42, MP-08). Si no queda nada, se responde lo que vino."""
+    limpia = " ".join(MENCION.sub(" ", pregunta).split())
+    return re.sub(r"\s+([,.;:?!])", r"\1", limpia) if len(limpia) >= 2 else pregunta
+
+
 def responder(pregunta: str) -> dict:
     """Respuesta con su fuente, la lista de fuentes y el trace_id de la consulta."""
     import logging_rag
+
+    pregunta = quitar_menciones(pregunta)
 
     s = obtener_servicio()
     resultado = logging_rag.responder(pregunta, s.buscar, s.modelo, s.nombre_modelo)

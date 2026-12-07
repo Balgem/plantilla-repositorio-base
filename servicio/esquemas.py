@@ -1,5 +1,7 @@
 """El contrato de la API: qué entra y qué sale de cada endpoint, incluidos los errores."""
-from pydantic import BaseModel, ConfigDict, Field
+import unicodedata
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 LARGO_MINIMO = 2
 LARGO_MAXIMO = 500  # el máximo de un mensaje del chat de Twitch
@@ -16,6 +18,13 @@ class Consulta(BaseModel):
                     f"los espacios del principio y del final no cuentan.",
         examples=["¿cuánto cuesta el K7?"],
     )
+
+    @field_validator("pregunta", mode="before")
+    @classmethod
+    def como_la_ve_el_viewer(cls, valor):
+        """El largo se cuenta como lo ve el viewer: una tilde escrita como signo aparte (NFD, al pegar desde
+        un PDF o desde macOS) no cuenta como otro carácter (Bloque 42, MP-07)."""
+        return unicodedata.normalize("NFC", valor) if isinstance(valor, str) else valor
 
 
 class Respuesta(BaseModel):
