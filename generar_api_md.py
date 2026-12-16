@@ -15,11 +15,15 @@ Diferencias con el generador de la lección, cada una por algo que con este serv
   (POST /consultas declara 200, 422 y 503). sin_ejemplos() nombra la operación y el estado que faltan.
 - Los errores que FastAPI da sin declararlos (404 de una ruta inexistente) también tienen ejemplo.
 - La ruta de un ejemplo se asocia a su operación por la plantilla de OpenAPI, no por un prefijo fijo.
+- Hitos H3 y H4: cada generación empieza con el CRM y los reportes vacíos en una carpeta temporal
+  (estado_limpio), los ejemplos pueden preparar el estado que necesitan, el id del reporte y la fecha se
+  muestran como "reporte-…" y "AAAA-MM-DD", y un 307 muestra su cabecera location (no tiene cuerpo).
 """
 import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 # Antes de importar el servicio: el documento no puede depender de la terminal ni del .env de quien lo genera.
@@ -30,12 +34,39 @@ os.environ.update(FIJO)
 from fastapi.testclient import TestClient  # noqa: E402
 
 from ejemplos_api import EJEMPLOS  # noqa: E402
-from servicio import logica  # noqa: E402
+from servicio import logica, reporte  # noqa: E402  (servicio pone src/ en el path)
 from servicio.main import app  # noqa: E402
+
+import reporte_marca  # noqa: E402
+import supervision  # noqa: E402
 
 SALIDA = Path("docs/api.md")
 BASE = "http://127.0.0.1:8001"
 TRAZA = re.compile(r"trace-[0-9a-f]+")
+ID_REPORTE = re.compile(r"reporte-[0-9a-f]{8}\b")
+FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
+def estado_limpio():
+    """CRM, reportes, aprobaciones y log de consultas nuevos y vacíos: el documento sale igual cada vez."""
+    carpeta = Path(tempfile.mkdtemp(prefix="api_md_"))
+    for variable, nombre in (("CRM_ARCHIVO", "crm.json"), ("REPORTE_CHECKPOINTS", "reporte.db"),
+                             ("REPORTE_ARCHIVO", "reporte_marca.md"), ("REPORTE_LOGS", "rag.jsonl")):
+        os.environ[variable] = str(carpeta / nombre)
+    supervision.ARCHIVO_APROBACIONES = carpeta / "aprobaciones.jsonl"
+
+
+def nuevo_cliente():
+    estado_limpio()
+    return TestClient(app, raise_server_exceptions=False, follow_redirects=False, base_url=BASE)
+
+
+def con_id(valor, id_):
+    if isinstance(valor, str):
+        return valor.replace("{id}", id_)
+    if isinstance(valor, dict):
+        return {k: con_id(v, id_) for k, v in valor.items()}
+    return valor
 
 
 def regla(esquema):
@@ -57,18 +88,41 @@ def celda(texto):
 
 
 def curl(ej):
+    ej = con_id(ej, "reporte-…")
     if "json" in ej:
         cuerpo = json.dumps(ej["json"], ensure_ascii=False)
         return (f"curl -s -X {ej['metodo']} {BASE}{ej['ruta']} \\\n"
                 '  -H "Content-Type: application/json" \\\n'
                 f"  -d '{cuerpo}'")
+    if ej["metodo"] != "GET":  # POST /reporte no lleva cuerpo, pero sigue siendo POST
+        return f"curl -s -X {ej['metodo']} {BASE}{ej['ruta']}"
+    if ej["ruta"].startswith("/r/"):  # -i: una redirección se ve en las cabeceras
+        return f"curl -si {BASE}{ej['ruta']}"
     return f"curl -s {BASE}{ej['ruta']}"
 
 
+def respuesta(r):
+    """(estado, cuerpo); un 307 no tiene cuerpo: se muestra su cabecera location."""
+    if not r.content:
+        return r.status_code, {"location": r.headers.get("location")}
+    return r.status_code, r.json()
+
+
+def preparar(cliente, ej):
+    for q in ej.get("preparar", []):
+        cliente.request(q["metodo"], q["ruta"], json=q.get("json"))
+    if "reporte" not in ej:
+        return ej
+    id_ = cliente.post("/reporte").json()["id"]
+    if ej["reporte"] == "aprobado":  # lo que hace una persona con src/reporte_marca.py --aprobar
+        reporte_marca.resolver(reporte._app(), id_, True, [], por="cris")
+    return {**ej, "ruta": con_id(ej["ruta"], id_), "json": con_id(ej.get("json"), id_)}
+
+
 def ejecutar(cliente, ej):
+    ej = preparar(cliente, ej)
     if not ej.get("sin_clave"):
-        r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
-        return r.status_code, r.json()
+        return respuesta(cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json")))
     guardado = logica._servicio
     os.environ["SERVICIO_SIMULADO"] = "0"
     logica._servicio = None
@@ -81,7 +135,10 @@ def ejecutar(cliente, ej):
 
 
 def ruta_de(spec, ruta):
-    """La plantilla de OpenAPI que corresponde a una ruta concreta, o None."""
+    """La plantilla de OpenAPI que corresponde a una ruta concreta, o None. Una ruta literal gana: /reporte/enviar
+    también calza con /reporte/{id_reporte}, y no es esa operación."""
+    if ruta in spec["paths"]:
+        return ruta
     for plantilla in spec["paths"]:
         if re.fullmatch(re.sub(r"\{[^}]+\}", r"[^/]+", plantilla), ruta):
             return plantilla
@@ -89,13 +146,21 @@ def ruta_de(spec, ruta):
 
 
 def bloque_json(cuerpo):
-    return TRAZA.sub("trace-…", json.dumps(cuerpo, ensure_ascii=False, indent=2))
+    texto = TRAZA.sub("trace-…", json.dumps(cuerpo, ensure_ascii=False, indent=2))
+    return FECHA.sub("AAAA-MM-DD", ID_REPORTE.sub("reporte-…", texto))
 
 
 def seccion_ejemplo(cliente, ej):
     estado, cuerpo = ejecutar(cliente, ej)
-    return [f"#### {ej['id']}. {ej['titulo']}", "", "```bash", curl(ej), "```", "",
-            f"Respuesta: estado **{estado}**.", "", "```json", bloque_json(cuerpo), "```", ""]
+    lineas = [f"#### {ej['id']}. {ej['titulo']}", "", "```bash", curl(ej), "```", ""]
+    if ej.get("preparar") or ej.get("reporte"):
+        antes = [f"`{q['metodo']} {q['ruta']}`" for q in ej.get("preparar", [])]
+        if ej.get("reporte"):
+            antes.append("un reporte preparado" + (" y aprobado por una persona" if ej["reporte"] == "aprobado" else ""))
+        lineas += [f"Antes: {', '.join(antes)}.", ""]
+    if estado == 307:
+        return lineas + [f"Respuesta: estado **307**, sin cuerpo; cabecera `location: {cuerpo['location']}`.", ""]
+    return lineas + [f"Respuesta: estado **{estado}**.", "", "```json", bloque_json(cuerpo), "```", ""]
 
 
 def campos_de(spec, esquema):
@@ -151,7 +216,7 @@ def seccion_errores(cliente, spec):
 
 def sin_ejemplos(spec, cliente=None):
     """'METODO ruta (estado)' de cada estado declarado que ningún ejemplo produce."""
-    cliente = cliente or TestClient(app, raise_server_exceptions=False)
+    cliente = cliente or nuevo_cliente()
     producidos = set()
     for ej in EJEMPLOS:
         plantilla = ruta_de(spec, ej["ruta"])
@@ -163,7 +228,7 @@ def sin_ejemplos(spec, cliente=None):
 
 
 def documento():
-    cliente = TestClient(app, raise_server_exceptions=False)
+    cliente = nuevo_cliente()
     spec = app.openapi()
     lineas = ["# Referencia de la API", "",
               "Generado por `generar_api_md.py`: cada respuesta es la que el servicio devuelve en modo simulado "

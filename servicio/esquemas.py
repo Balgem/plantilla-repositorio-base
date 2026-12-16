@@ -64,3 +64,51 @@ class ErrorRespuesta(BaseModel):
     campos: list[CampoInvalido] | None = Field(default=None, description="Detalle por campo, solo en los 422.")
     trace_id: str | None = Field(default=None,
                                  description="Identificador de la consulta que falló, para buscarla en los logs.")
+
+
+# --- Hitos H3 y H4: interesados, links medibles y reporte ---
+
+
+class Interes(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    usuario: str = Field(
+        pattern=r"^@?[A-Za-z0-9_]{1,25}$",
+        description="Nombre del viewer en Twitch (letras, números y guion bajo, hasta 25), con o sin @.",
+        examples=["ana_k7"],
+    )
+    mensaje: str = Field(
+        min_length=LARGO_MINIMO, max_length=LARGO_MAXIMO,
+        description="El mensaje del chat en que muestra interés. No se guarda: solo su huella y su largo.",
+        examples=["lo quiero comprar"],
+    )
+    cantidad: int = Field(default=1, ge=1, le=10, description="Unidades que quiere; 1 si no lo dice.")
+
+    @field_validator("mensaje", mode="before")
+    @classmethod
+    def como_lo_ve_el_viewer(cls, valor):
+        return unicodedata.normalize("NFC", valor) if isinstance(valor, str) else valor
+
+
+class InteresRegistrado(BaseModel):
+    usuario: str = Field(description="El viewer, sin @.")
+    registrado: bool = Field(description="False si el mensaje intentaba manipular al bot: no se registra (RF-06).")
+    nuevo: bool = Field(description="True la primera vez; False si ya estaba (se actualiza la cantidad, CA-04).")
+    cantidad: int | None = Field(default=None, description="Unidades registradas.")
+    link: str | None = Field(default=None, description="Su link personal: registra la visita y redirige al "
+                                                       "link oficial de compra (RF-10).")
+    respuesta: str = Field(description="Texto para publicar en el chat; \"(sin respuesta)\" si no se publica nada.")
+
+
+class Reporte(BaseModel):
+    id: str = Field(description="Identificador del reporte, para aprobarlo y enviarlo.")
+    estado: str = Field(description="'pendiente' (espera a una persona), 'aprobado', 'rechazado' o 'enviado'.")
+    resumen: str = Field(description="El reporte tal como lo recibiría la marca. Sin nombres de viewers.")
+    aprobar_con: str | None = Field(default=None, description="Comando con que una persona lo aprueba, mientras "
+                                                              "está pendiente. La API no aprueba (D-07).")
+    decidido_por: str | None = Field(default=None, description="Quién lo aprobó o rechazó.")
+
+
+class EnvioReporte(BaseModel):
+    id: str | None = Field(default=None, description="El reporte a enviar; si falta, el último que se preparó.",
+                           examples=["reporte-1a2b3c4d"])

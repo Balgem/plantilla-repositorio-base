@@ -3,6 +3,7 @@
 import getpass
 import json
 import logging
+import os
 import select
 import sys
 from datetime import datetime, timezone
@@ -11,7 +12,8 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 TIEMPO_LIMITE_APROBACION = 300  # segundos; post-stream no hay apuro, pero tampoco se espera para siempre
-ARCHIVO_APROBACIONES = Path("aprobaciones.jsonl")
+# En Docker, /app no es escribible: compose lo manda al volumen de checkpoints (ARCHIVO_APROBACIONES).
+ARCHIVO_APROBACIONES = Path(os.getenv("ARCHIVO_APROBACIONES") or "aprobaciones.jsonl")
 registro_aprobaciones: list[dict] = []
 
 

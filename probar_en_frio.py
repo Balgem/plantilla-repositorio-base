@@ -33,7 +33,8 @@ WINDOWS = os.name == "nt"
 PREGUNTA = "¿cuánto cuesta el K7?"
 FUENTE = "02_precio_y_compra.md"
 DEL_BOT = ("GEMINI_API_KEY", "API_KEY", "CLAVE_HUELLAS", "ENTORNO", "GEMINI_MODEL", "SERVICIO_SIMULADO",
-           "API_TIMEOUT", "API_URL", "PRUEBAS_CON_GEMINI", "PYTHONPATH", "VIRTUAL_ENV")
+           "API_TIMEOUT", "API_URL", "PRUEBAS_CON_GEMINI", "PYTHONPATH", "VIRTUAL_ENV", "CRM_ARCHIVO",
+           "REPORTE_CHECKPOINTS", "REPORTE_ARCHIVO", "REPORTE_LOGS", "ARCHIVO_APROBACIONES")
 
 
 def lineas_de_codigo(texto, clave, contiene=None):

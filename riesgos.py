@@ -146,19 +146,18 @@ RIESGOS = [
     },
     {
         "id": "R-09",
-        "riesgo": "La API no tiene links personalizados, registro de interesados ni reporte (RF-10, RF-03, RF-05)",
-        "origen": "escenarios MP-09 a MP-12 de la Matriz de Pruebas",
-        "probabilidad": 5,  # pasa con cada viewer que quiere comprar
-        "impacto": 2,  # el link oficial funciona; se pierde la atribución por viewer
-        "mitigacion": "Ninguna por ahora: se declara en el README (Limitaciones conocidas) con su hito",
-        "evidencia": ["matriz:MP-09", "matriz:MP-10", "matriz:MP-11", "matriz:MP-12"],
-        "estado": "aceptada",
-        "residual": {"probabilidad": 5, "impacto": 2},
-        "limites": ["MP-09", "MP-10", "MP-11", "MP-12"],
-        "nota": "RF-10 se cierra en el hito H3 y RF-03 y RF-05 en el H4; hasta entonces el bot da el link "
-                "oficial y no registra interesados por la API",
-        "supervision": "Cris, al cerrar H3 y H4: python3 verificar_riesgos.py; MP-09 a MP-12 deben pasar a "
-                       "PASA y R-09 a verificada",
+        "riesgo": "Un viewer interesado queda sin registrar o sin su link, o el reporte llega a la marca sin "
+                  "que una persona lo apruebe (RF-03, RF-05, RF-10)",
+        "origen": "escenarios MP-09 a MP-12 de la Matriz de Pruebas (aceptado hasta los hitos H3 y H4)",
+        "probabilidad": 5,  # sin las rutas pasaba con cada viewer que quería comprar
+        "impacto": 2,  # el link oficial funcionaba; se perdía la atribución por viewer
+        "mitigacion": "Hitos H3 y H4: POST /interesados registra una sola vez y da el link, GET /r/{codigo} "
+                      "registra la visita y redirige, y POST /reporte/enviar responde 409 sin aprobación (D-07)",
+        "evidencia": ["matriz:MP-09", "matriz:MP-10", "matriz:MP-11", "matriz:MP-12", "matriz:MP-14",
+                      "pruebas:tests/test_interesados_y_reporte.py"],
+        "estado": "verificada",
+        "residual": {"probabilidad": 1, "impacto": 2},
+        "nota": "Cerrado en los hitos H3 y H4; queda el costo del código adivinable, que es R-12",
     },
     {
         "id": "R-10",
@@ -189,6 +188,21 @@ RIESGOS = [
         "limites": ["E-06", "E-07", "E-18"],
         "nota": "Entender sinónimos exige embeddings reales (Gemini); el modo simulado existe para probar sin clave "
                 "y repetible, y se prefiere que diga No tengo a que invente (D-03)",
+    },
+    {
+        "id": "R-12",
+        "riesgo": "Alguien abre el link de otro viewer (el código es su nombre) y las visitas de ese viewer se inflan",
+        "origen": "ataque A-10, al construir el hito H3; decisión D-11",
+        "probabilidad": 3,  # los nombres se ven en el chat; también los previsualizadores de links abren el link
+        "impacto": 2,  # la marca ve más visitas de las reales; ninguna compra ni dato personal en juego
+        "mitigacion": "Ninguna en el código: se declara (LIM-07) y el reporte informa las visitas como totales, "
+                      "sin usarlas para pagar comisiones",
+        "evidencia": ["ataques:A-10"],
+        "estado": "aceptada",
+        "residual": {"probabilidad": 3, "impacto": 2},
+        "limites": ["A-10"],
+        "nota": "Un código opaco por viewer lo cierra, pero el chat de Twitch necesita links cortos y legibles; "
+                "se decide al conectar el chat real (D-11)",
     },
 ]
 

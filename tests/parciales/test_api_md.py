@@ -24,6 +24,22 @@ def test_la_ruta_se_asocia_por_la_plantilla_de_openapi():
     assert g.ruta_de(spec, "/r/k7") is None
 
 
+def test_una_ruta_literal_gana_a_una_plantilla_que_tambien_calza():
+    spec = {"paths": {"/reporte/{id_reporte}": {}, "/reporte/enviar": {}}}
+    assert g.ruta_de(spec, "/reporte/enviar") == "/reporte/enviar"
+    assert g.ruta_de(spec, "/reporte/reporte-1a2b") == "/reporte/{id_reporte}"
+
+
+def test_el_id_y_la_fecha_del_reporte_no_hacen_distinto_el_documento():
+    a = g.bloque_json({"id": "reporte-1a2b3c4d", "resumen": "# Reporte · 2026-12-16"})
+    b = g.bloque_json({"id": "reporte-9f8e7d6c", "resumen": "# Reporte · 2027-01-02"})
+    assert a == b and "reporte-…" in a
+
+
+def test_el_curl_de_un_post_sin_cuerpo_sigue_siendo_post():
+    assert g.curl({"metodo": "POST", "ruta": "/reporte"}) == "curl -s -X POST http://127.0.0.1:8001/reporte"
+
+
 def test_el_trace_id_no_hace_distinto_el_documento():
     assert g.bloque_json({"trace_id": "trace-417370f0"}) == g.bloque_json({"trace_id": "trace-9a0b1c2d"})
 

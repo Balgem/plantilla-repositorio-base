@@ -56,7 +56,7 @@ Cada decisión dice qué se decidió, por qué, qué se descartó y qué cuesta.
 - **Contexto:** El reporte habla en nombre del canal ante la marca y no se puede retirar una vez enviado.
 - **Decisión:** El agente arma el reporte y se detiene con `interrupt()` hasta que una persona lo aprueba o lo rechaza (`python3 main.py reporte --aprobar`); las aprobaciones pendientes se guardan en disco.
 - **Alternativas descartadas:** Enviarlo solo al terminar el stream: un comentario mal clasificado llegaría a la marca. Aprobar cada respuesta del chat: llegarían tarde; esas se revisan después.
-- **Costo:** El reporte no sale solo, y si nadie lo aprueba no sale. Por la API todavía no existe (LIM-02).
+- **Costo:** El reporte no sale solo, y si nadie lo aprueba no sale. Por la API se prepara y se envía, pero la aprobación sigue en la consola (D-12).
 
 ## D-08 Dos contenedores: API y chat simulado
 
@@ -81,3 +81,27 @@ Cada decisión dice qué se decidió, por qué, qué se descartó y qué cuesta.
 - **Decisión:** `docs/api.md` se genera ejecutando los ejemplos de `ejemplos_api.py` contra la API en memoria, en modo simulado; `python generar_api_md.py --comprobar` avisa si quedó viejo, y cada estado que una operación declara necesita su ejemplo.
 - **Alternativas descartadas:** Escribirla a mano: envejece en silencio. Usar solo /docs de FastAPI: no muestra respuestas reales, ni los casos que parecen error y no lo son, ni el 503.
 - **Costo:** Cada estado nuevo exige un ejemplo escrito a mano, y el documento muestra las respuestas del modo simulado: con Gemini la redacción cambia.
+
+## D-11 El código del link es el nombre del viewer
+
+- **Estado:** vigente
+- **Contexto:** El hito H3 da a cada viewer interesado un link propio que registra la visita y redirige al link oficial (RF-10). El link se publica en el chat de Twitch, donde se lee y se copia a mano, y la Matriz de Pruebas fijó el contrato `GET /r/ana_k7` antes de construirlo.
+- **Decisión:** El código es el nombre de usuario de Twitch en minúsculas (`/r/ana_k7`). `POST /interesados` lo devuelve y `GET /r/{codigo}` lo busca sin distinguir mayúsculas; un código que no existe responde 404 `link_no_encontrado` con el link oficial, sin repetir el código.
+- **Alternativas descartadas:** Un código opaco al azar por viewer (`/r/x7Qp2`): no se adivina, pero es ilegible en el chat y obliga a guardar una tabla aparte de códigos. Un código firmado con HMAC (como las huellas): igual de ilegible, y cambiaría si cambia la clave de huellas.
+- **Costo:** Quien conozca el nombre de un viewer, o un previsualizador de links, le suma visitas que no hizo (LIM-07, ataque A-10, R-12). Las visitas sirven como tendencia, no para pagar comisiones.
+
+## D-12 La API envía el reporte, pero no lo aprueba
+
+- **Estado:** vigente
+- **Contexto:** El hito H4 conecta el reporte del Módulo 2 a la API (RF-05). Si la aprobación tuviera una ruta, cualquier programa que llega a la API podría aprobar y enviar, y la supervisión humana sería de nombre (D-07).
+- **Decisión:** `POST /reporte` arma el reporte y lo deja pendiente en el mismo grafo durable del Módulo 2; una persona lo aprueba o lo rechaza en la consola (`python3 src/reporte_marca.py --aprobar ID`, la misma base de checkpoints); `POST /reporte/enviar` lo envía solo si ya está aprobado y responde 409 si está pendiente, rechazado o ya enviado. Ninguna ruta aprueba.
+- **Alternativas descartadas:** Una ruta `POST /reporte/{id}/aprobar`: sin usuarios ni contraseñas en la API, aprobar sería una petición más. Que la consola envíe al aprobar, como el flujo del Módulo 2: el envío quedaría fuera de la API y del contrato de MP-12.
+- **Costo:** Aprobar necesita acceso a la máquina o al contenedor (`docker compose exec api ...`), y en el contenedor la aprobación queda a nombre del usuario `app`, no de la persona. Son dos pasos donde antes había uno.
+
+## D-13 El CRM simulado es un archivo JSON con candado
+
+- **Estado:** vigente
+- **Contexto:** Los interesados y sus visitas los comparten todas las peticiones, tienen que sobrevivir a reiniciar la API y el reporte los lee al final del stream. La API atiende varias peticiones a la vez: dos "lo quiero comprar" del mismo viewer al mismo tiempo no pueden dejar dos registros (CA-04).
+- **Decisión:** `servicio/crm.py` guarda todo en `logs/crm_simulado.json` (en `.gitignore` y en el volumen de logs de Docker), lo lee y lo escribe entero dentro de un candado, y lo reemplaza de una vez (escribe un temporal y lo renombra). Del mensaje guarda la huella y el largo, nunca el texto (D-06).
+- **Alternativas descartadas:** En memoria, como el agente del Módulo 2: se pierde al reiniciar y el reporte no lo encuentra. SQLite: aguanta más carga, pero es un esquema más que mantener para una simulación de decenas de viewers.
+- **Costo:** Cada registro reescribe el archivo entero y el candado sirve solo dentro de un proceso: con varios procesos de uvicorn habría que pasar a una base de datos. Una prueba con 24 peticiones simultáneas deja un registro; sin el candado dejaba más.

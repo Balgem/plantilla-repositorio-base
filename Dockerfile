@@ -13,10 +13,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# El servicio escribe sus logs y el índice: esas dos carpetas son del usuario app, el resto de /app no.
+# El servicio escribe sus logs (con el CRM simulado), el índice y los reportes pendientes de aprobación
+# (hito H4): esas tres carpetas son del usuario app, el resto de /app no.
 RUN useradd --create-home --uid 10001 app \
- && mkdir logs vectorstore \
- && chown app:app logs vectorstore
+ && mkdir logs vectorstore checkpoints \
+ && chown app:app logs vectorstore checkpoints
 
 COPY prompts/ prompts/
 COPY corpus/ corpus/

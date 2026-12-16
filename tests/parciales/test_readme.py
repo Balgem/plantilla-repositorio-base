@@ -46,6 +46,17 @@ def test_ruta_inexistente_se_nombra():
     assert not ok and "docs/no_existe.md" in evidencia
 
 
+def test_un_archivo_que_el_servicio_crea_en_una_carpeta_ignorada_no_tiene_que_estar_en_git():
+    ok, evidencia = v.rutas_validas("El CRM: `logs/crm_simulado.json`; la ficha: `docs/ficha_diseno_funcional.md`.")
+    assert ok, evidencia
+
+
+def test_un_archivo_en_logs_que_git_no_ignora_igual_se_revisa(monkeypatch):
+    monkeypatch.setattr(v, "ignorada_por_git", lambda ruta: False)
+    ok, evidencia = v.rutas_validas("Mira `logs/no_existe.md`.")
+    assert not ok and "logs/no_existe.md" in evidencia
+
+
 def test_sin_rutas_no_pasa_en_vacio():
     ok, _ = v.rutas_validas("Sin nada que citar.")
     assert not ok

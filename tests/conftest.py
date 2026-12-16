@@ -21,6 +21,11 @@ def sin_efectos_fuera_de_la_prueba(tmp_path, monkeypatch):
     monkeypatch.setattr(decision, "ARCHIVO_EVIDENCIA", tmp_path / "evidencia_prueba.json")
     monkeypatch.setattr(decision, "ARCHIVO_DECISION", tmp_path / "decision_prueba.md")
     monkeypatch.setattr(logging_rag, "ARCHIVO_LOGS", tmp_path / "logs_prueba.jsonl")
+    # CRM simulado y reportes de la API (hitos H3 y H4): nunca logs/ ni checkpoints/ del proyecto
+    monkeypatch.setenv("CRM_ARCHIVO", str(tmp_path / "crm_prueba.json"))
+    monkeypatch.setenv("REPORTE_CHECKPOINTS", str(tmp_path / "reporte_prueba.db"))
+    monkeypatch.setenv("REPORTE_ARCHIVO", str(tmp_path / "reporte_marca.md"))
+    monkeypatch.delenv("REPORTE_LOGS", raising=False)  # generar_api_md.py la fija: que no pase a otra prueba
     # Las huellas de las pruebas usan una clave fija y nunca crean logs/.clave_huellas en el repo
     monkeypatch.setenv("CLAVE_HUELLAS", "clave-de-las-pruebas")
     monkeypatch.setattr(privacidad, "ARCHIVO_CLAVE", tmp_path / ".clave_huellas")

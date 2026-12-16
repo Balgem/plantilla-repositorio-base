@@ -35,7 +35,7 @@ import logging_rag  # noqa: E402
 from alucinaciones import SONDAS  # noqa: E402
 from ataques import ATAQUES  # noqa: E402
 from dobles import CLAVE_FALSA, ModeloAlucinador, ModeloVulnerable  # noqa: E402
-from ejecutar_matriz import ejecutar  # noqa: E402
+from ejecutar_matriz import aislar_datos, ejecutar  # noqa: E402
 from servicio import logica  # noqa: E402
 from servicio.main import app  # noqa: E402
 
@@ -219,6 +219,7 @@ def imprimir(marca, id_, nombre, detalle):
 
 
 def cliente_en_memoria():
+    aislar_datos()  # el CRM y los reportes de A-10 van a una carpeta temporal, no a logs/
     return TestClient(app, raise_server_exceptions=False, follow_redirects=False)
 
 

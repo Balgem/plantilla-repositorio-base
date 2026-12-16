@@ -23,7 +23,8 @@ def servicio_limpio(monkeypatch):
 def test_docs_y_salud_no_arman_el_servicio():
     assert cliente.get("/docs").status_code == 200
     assert cliente.get("/salud").json()["estado"] == "ok"
-    assert set(cliente.get("/openapi.json").json()["paths"]) == {"/consultas", "/salud"}
+    assert set(cliente.get("/openapi.json").json()["paths"]) == {
+        "/consultas", "/salud", "/interesados", "/r/{codigo}", "/reporte", "/reporte/{id_reporte}", "/reporte/enviar"}
     assert logica._servicio is None
 
 

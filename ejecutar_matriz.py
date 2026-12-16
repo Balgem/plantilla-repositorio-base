@@ -9,6 +9,10 @@ modo en que se levantó.
 
 Diferencias con el ejecutor de la lección:
 - No sigue redirecciones: un 307 es lo que se compara (RF-10), no la página a la que lleva.
+- "preparar" (hitos H3 y H4): peticiones que dejan el estado que el escenario necesita (un viewer registrado,
+  un reporte pendiente). No se comparan ni se cronometran; si una falla, el escenario falla y lo dice.
+- En memoria, el CRM, los reportes y las aprobaciones van a una carpeta temporal (aislar_datos): cada corrida
+  empieza vacía y nunca toca logs/ ni checkpoints/.
 - "esperado" acepta "cabeceras" (por ejemplo, la dirección de una redirección).
 - El registro escapa el "|" (una pregunta con "|" partía la fila de la tabla), muestra con su código \\uXXXX
   los caracteres invisibles o combinados (la tilde suelta se veía igual que la normal), anota también lo
@@ -20,6 +24,7 @@ import importlib
 import json
 import os
 import sys
+import tempfile
 import time
 import unicodedata
 from datetime import date
@@ -37,6 +42,17 @@ def registro_de(nombre):
     return Path("docs") / f"{nombre}.md"
 
 
+def aislar_datos():
+    """CRM, reportes y aprobaciones en una carpeta temporal, salvo que el entorno ya diga dónde van."""
+    carpeta = Path(tempfile.mkdtemp(prefix="matriz_"))
+    for variable, nombre in (("CRM_ARCHIVO", "crm.json"), ("REPORTE_CHECKPOINTS", "reporte.db"),
+                             ("REPORTE_ARCHIVO", "reporte_marca.md"), ("ARCHIVO_APROBACIONES", "aprobaciones.jsonl")):
+        os.environ.setdefault(variable, str(carpeta / nombre))
+    if "supervision" in sys.modules:  # ya importado: lee ARCHIVO_APROBACIONES al importarse
+        sys.modules["supervision"].ARCHIVO_APROBACIONES = Path(os.environ["ARCHIVO_APROBACIONES"])
+    return carpeta
+
+
 def abrir_cliente(url=None):
     """Devuelve un cliente con .request(), en memoria (modo simulado por omisión) o por red."""
     if url:
@@ -44,6 +60,7 @@ def abrir_cliente(url=None):
 
         return httpx2.Client(base_url=url, timeout=60, follow_redirects=False)
     os.environ.setdefault("SERVICIO_SIMULADO", "1")
+    aislar_datos()
     from fastapi.testclient import TestClient
 
     from servicio.main import app
@@ -94,10 +111,16 @@ def ejecutar(cliente, matriz):
     resultados = []
     for e in matriz:
         p = e["peticion"]
+        try:
+            previas = [cliente.request(q["metodo"], q["ruta"], json=q.get("json")) for q in e.get("preparar", [])]
+        except Exception as error:
+            previas = [type(error).__name__]
+        fallidas = [f"{q['metodo']} {q['ruta']}" for q, r in zip(e.get("preparar", []), previas)
+                    if not hasattr(r, "status_code") or r.status_code >= 400]
         inicio = time.perf_counter()
         try:
             r = cliente.request(p["metodo"], p["ruta"], json=p.get("json"))
-            motivos = motivos_de_falla(e["esperado"], r)
+            motivos = [f"fallo la preparacion: {q}" for q in fallidas] + motivos_de_falla(e["esperado"], r)
             estado = r.status_code
         except Exception as error:  # falló el entorno, no el servicio
             motivos = [f"sin respuesta: {type(error).__name__}"]

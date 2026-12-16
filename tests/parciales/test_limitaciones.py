@@ -17,9 +17,13 @@ def test_limitacion_lim_06_en_modo_simulado_responde_por_palabras(monkeypatch):
     assert "59.990" in consultar("cuanto cuesta el k7", monkeypatch)["respuesta"]
 
 
-def test_limitacion_lim_01_no_hay_ruta_de_links(monkeypatch):
-    """LIM-01: /r/{codigo} no existe todavía (MP-09, MP-10; hito H3)."""
+def test_limitacion_lim_07_el_nombre_del_viewer_abre_su_link(monkeypatch):
+    """LIM-07: quien conozca el nombre de un viewer le suma visitas (A-10, D-11)."""
     monkeypatch.setenv("SERVICIO_SIMULADO", "1")
+    from servicio import crm
     from servicio.main import app
-    assert TestClient(app).get("/r/k7").status_code == 404
+    cliente = TestClient(app, follow_redirects=False)
+    cliente.post("/interesados", json={"usuario": "ana_k7", "mensaje": "lo quiero comprar"})
+    assert cliente.get("/r/ana_k7").status_code == 307  # un extraño, con solo el nombre
+    assert crm.interesado("ana_k7")["visitas"] == 1
     assert os.environ["SERVICIO_SIMULADO"] == "1"

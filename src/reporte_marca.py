@@ -13,6 +13,7 @@ Uso:
 import argparse
 import getpass
 import logging
+import os
 import sqlite3
 import sys
 import uuid
@@ -95,13 +96,23 @@ def armar_reporte(datos: dict, comentarios_aprobados: list[dict]) -> str:
         f"- Mensajes atendidos por el bot: {datos['turnos']} (sin respuesta por error: {datos['con_error']})",
         f"- Consultas sobre el producto: {datos['herramientas'].get('consultar_campana', 0)}",
         f"- Viewers con interés de compra: {datos['interesados']} ({datos['unidades']} unidades en total)",
-        f"- Mensajes bloqueados por intentar manipular al bot: {len(datos.get('intentos_inyeccion', []))} "
-        f"(de {len({i['viewer'] for i in datos.get('intentos_inyeccion', [])})} viewer/s; no se respondieron)",
+    ]
+    if "visitas" in datos:  # solo con los links medibles de la API (hito H3)
+        lineas.append(f"- Visitas a los links personalizados: {datos['visitas']} "
+                      f"(de {datos.get('viewers_con_visitas', 0)} viewer/s)")
+    intentos = datos.get("intentos_inyeccion", [])
+    # Una consulta a la API no trae el nombre del viewer: esos intentos cuentan, pero no como un viewer más.
+    viewers = {i["viewer"] for i in intentos if i.get("viewer")}
+    lineas += [
+        f"- Mensajes bloqueados por intentar manipular al bot: {len(intentos)} "
+        f"({f'de {len(viewers)} viewer/s; ' if viewers else ''}no se respondieron)",
         "",
         "## Comentarios negativos (revisados por una persona)",
     ]
     if comentarios_aprobados:
         lineas += [f"- «{c['mensaje']}» ({c['motivo']})" for c in comentarios_aprobados]
+    elif "visitas" in datos and not datos["comentarios_marcados"]:  # reporte de la API (H4)
+        lineas.append("- Esta versión del bot no marca comentarios negativos (RF-04 está solo en el agente).")
     else:
         lineas.append("- Ninguno aprobado para este reporte.")
     descartados = len(datos["comentarios_marcados"]) - len(comentarios_aprobados)
@@ -126,7 +137,8 @@ def enviar_reporte_a_marca(reporte: str, archivo=None) -> bool:
 
 # --- Aprobación como grafo de LangGraph (se detiene hasta que alguien decide) ---
 
-ARCHIVO_CHECKPOINTS = RAIZ / "checkpoints" / "reporte.db"
+# La misma base para la consola y para la API (servicio/reporte.py): así se aprueba aquí lo que la API preparó.
+ARCHIVO_CHECKPOINTS = Path(os.getenv("REPORTE_CHECKPOINTS") or RAIZ / "checkpoints" / "reporte.db")
 MOTIVO = "aprobar el envío del reporte post-stream a la marca"
 
 
@@ -138,13 +150,17 @@ class EstadoReporte(TypedDict, total=False):
     decidido_por: str
     reporte: str
     resultado: str
+    envio: str  # "api": el grafo solo aprueba; el envío lo hace POST /reporte/enviar (hito H4)
+    enviado: bool
 
 
 def construir_grafo(checkpointer, archivo_trazas=None, archivo_reporte=None):
     """preparar -> revisar (interrupt) -> enviar. Los archivos se pueden cambiar (las pruebas usan temporales)."""
 
     def preparar(estado: EstadoReporte):
-        datos = datos_del_stream(trazas.leer_trazas(archivo_trazas))
+        # La API trae sus propios datos (CRM simulado y logs de consultas); el agente, sus trazas.
+        datos = dict(estado["datos"]) if estado.get("datos") else datos_del_stream(trazas.leer_trazas(archivo_trazas))
+        datos.setdefault("comentarios_marcados", [])
         comentarios = [{"id": f"c{n}", "mensaje": c["mensaje"], "motivo": c["motivo"]}  # sin el viewer
                        for n, c in enumerate(datos.pop("comentarios_marcados"), start=1)]
         return {"datos": datos, "comentarios": comentarios}
@@ -175,6 +191,8 @@ def construir_grafo(checkpointer, archivo_trazas=None, archivo_reporte=None):
         supervision.registrar_aprobacion("enviar_reporte_a_marca", {"reporte": reporte}, estado["aprobado"])
         if not estado["aprobado"]:
             return {"resultado": "reporte NO enviado"}
+        if estado.get("envio") == "api":  # aprobado por una persona; lo envía POST /reporte/enviar
+            return {"reporte": reporte, "resultado": "reporte aprobado; falta enviarlo con POST /reporte/enviar"}
         REPORTES_ENVIADOS.append(reporte)
         Path(archivo_reporte or ARCHIVO_REPORTE).write_text(reporte, encoding="utf-8")  # simulación del envío
         return {"reporte": reporte, "resultado": f"reporte enviado con {len(incluidos)} comentario(s)"}
@@ -271,7 +289,7 @@ def _cli() -> None:
         ids = [c.strip() for c in args.comentarios.split(",") if c.strip()]
         final = resolver(app, args.aprobar or args.rechazar, bool(args.aprobar), ids, por=getpass.getuser())
         print(f"{final['resultado']} (decidido por {final['decidido_por']})")
-        if final.get("reporte"):
+        if final.get("reporte") and final.get("envio") != "api":
             print(f"\n{final['reporte']}\nGuardado en {ARCHIVO_REPORTE} (simula el envío).")
     else:
         thread_id, valor = preparar_reporte(app)

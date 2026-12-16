@@ -43,7 +43,9 @@ SECCIONES = {
     "problemas": "Problemas frecuentes",
 }
 MODULOS = {"pytest", "venv", "uvicorn"}
-PERMITIDAS = {".env", ".venv", "venv", "logs/", "vectorstore/"}  # se crean al usarlo: no están en git
+PERMITIDAS = {".env", ".venv", "venv", "logs/", "vectorstore/", "checkpoints/"}  # se crean al usarlo: no están en git
+# Carpetas que el servicio llena al usarse: un archivo dentro (logs/crm_simulado.json) se acepta si git lo ignora.
+DE_EJECUCION = ("logs/", "checkpoints/", "vectorstore/")
 EXTENSIONES = (".py", ".md", ".yaml", ".txt", ".png", ".json", ".example")
 CODIGO = [Path("servicio"), Path("src"), Path("interfaz"), Path("servicio_rag.py")]
 LECTURA = re.compile(r"""(?:getenv|environ\.get)\(\s*["']([A-Z][A-Z0-9_]+)["']|environ\[\s*["']([A-Z][A-Z0-9_]+)["']""")
@@ -141,10 +143,19 @@ def en_git():
     return archivos | carpetas
 
 
+def ignorada_por_git(ruta):
+    return subprocess.run(["git", "check-ignore", "-q", "--no-index", ruta], capture_output=True).returncode == 0
+
+
+def de_ejecucion(ruta):
+    """Un archivo que el servicio crea al usarse, en una carpeta que git ignora: no tiene que existir ni estar en git."""
+    return ruta.startswith(DE_EJECUCION) and ignorada_por_git(ruta)
+
+
 def rutas_validas(texto):
     problemas, vistas, versionado = [], set(), en_git()
     for c in re.findall(r"`([^`\s]+)`", texto):
-        if c.startswith(("/", "http")) or c in PERMITIDAS:
+        if c.startswith(("/", "http")) or c in PERMITIDAS or de_ejecucion(c):
             continue
         if re.search(r"[{}*<>=:]", c):  # plantillas, ejemplos e imágenes de Docker (bot-k7/api:0.3)
             continue
