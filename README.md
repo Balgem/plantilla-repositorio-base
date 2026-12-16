@@ -4,7 +4,7 @@ El bot lee el chat de un stream con una campaña publicitaria (un teclado fictic
 
 Con Docker Compose se levantan dos servicios: la **API** del bot y un **chat simulado**, una página web donde escribes como un viewer y ves lo que el bot publicaría en el chat del stream. En esta versión el bot no está conectado a Twitch: el mensaje llega por HTTP.
 
-La API tiene dos operaciones, documentadas en http://127.0.0.1:8001/docs cuando está arriba:
+La API tiene dos operaciones. La referencia completa, con cada campo, cada estado y ejemplos ejecutados, está en `docs/api.md` (se genera con `python generar_api_md.py`); con el servicio arriba, también en http://127.0.0.1:8001/docs:
 
 - `GET /salud`: dice si el proceso está arriba, en qué modo responde (`gemini` o `simulado`) y si tiene clave.
 - `POST /consultas`: recibe `{"pregunta": "..."}` (entre 2 y 500 caracteres, con la cabecera `Content-Type: application/json`) y devuelve `respuesta`, `fuentes` y `trace_id`. Por ejemplo:
@@ -109,6 +109,7 @@ Verificadores de calidad, cada uno termina con "N de N" cuando todo se cumple:
 ```bash
 python verificar_readme.py
 python probar_en_frio.py
+python generar_api_md.py --comprobar
 python verificar_matriz.py
 python verificar_mitigaciones.py
 python verificar_riesgos.py
@@ -116,6 +117,7 @@ python verificar_parciales.py
 python contar_friccion.py --readme README.md
 ```
 
+- `generar_api_md.py --comprobar` dice si `docs/api.md` quedó viejo respecto del servicio: los ejemplos (`ejemplos_api.py`) guardan la petición y la respuesta la produce el servicio al generar.
 - `verificar_readme.py` cruza este README con el proyecto (secciones, variables, comandos, rutas, puertos, secretos, versión de Python y pruebas) y `probar_en_frio.py` lo sigue al pie de la letra sobre un clon limpio. Solo ve lo que está en un commit.
 - `verificar_matriz.py`, `verificar_mitigaciones.py` y `verificar_riesgos.py` ejecutan la Matriz de Pruebas (`matriz_pruebas.py`), la batería de ataques (`ataques.py`) y la evidencia de la matriz de riesgos (`riesgos.py`). Las limitaciones declaradas cuentan como cumplidas.
 
