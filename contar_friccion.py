@@ -27,22 +27,22 @@ def normal(texto):
     return " ".join("".join(c for c in base if not unicodedata.combining(c)).split())
 
 
-def sin_bloques_de_codigo(texto):
-    lineas, dentro = [], False
-    for linea in texto.splitlines():
+def secciones(texto):
+    """Devuelve {titulo normalizado: cuerpo} de los encabezados (# a ###). Una línea con "#" dentro de un
+    bloque de código no abre una sección, pero el bloque sí queda en el cuerpo (de ahí salen los comandos)."""
+    resultado, titulo, cuerpo, dentro = {}, None, [], False
+    for linea in texto.splitlines(keepends=True):
         if linea.lstrip().startswith("```"):
             dentro = not dentro
-            continue
-        lineas.append("" if dentro else linea)
-    return "\n".join(lineas)
-
-
-def secciones(texto):
-    """Devuelve {titulo normalizado: cuerpo} de los encabezados (# a ###), sin mirar dentro del código."""
-    partes = re.split(r"^(#{1,3}) +(.+)$", sin_bloques_de_codigo(texto), flags=re.M)
-    resultado = {}
-    for i in range(1, len(partes), 3):
-        resultado[normal(partes[i + 1])] = partes[i + 2]
+        m = None if dentro else re.match(r"^#{1,3} +(.+)$", linea.rstrip("\n"))
+        if m:
+            if titulo is not None:
+                resultado[titulo] = "".join(cuerpo)
+            titulo, cuerpo = normal(m.group(1)), []
+        elif titulo is not None:
+            cuerpo.append(linea)
+    if titulo is not None:
+        resultado[titulo] = "".join(cuerpo)
     return resultado
 
 
