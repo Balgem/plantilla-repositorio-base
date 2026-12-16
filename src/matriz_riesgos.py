@@ -1,4 +1,7 @@
-"""Matriz de riesgos del bot (Bloque 32). Genera docs/matriz_riesgos.md.
+"""Matriz de riesgos del bot (Bloque 32). Genera docs/matriz_riesgos_bloque32.md.
+
+Desde el Bloque 43 la matriz vigente es riesgos.py (docs/matriz_riesgos.md), con evidencia que se ejecuta.
+Esta queda como la del Módulo 2: guarda los riesgos que no son de la API (latencia, gasto, índice, prompts).
 
 Los puntajes son del riesgo residual (con las mitigaciones actuales); también se muestra el inherente.
 
@@ -7,7 +10,7 @@ Uso:
 """
 from indexar_corpus import RAIZ
 
-ARCHIVO_MATRIZ = RAIZ / "docs" / "matriz_riesgos.md"
+ARCHIVO_MATRIZ = RAIZ / "docs" / "matriz_riesgos_bloque32.md"
 ORDEN = ("BAJO", "MEDIO", "ALTO", "CRITICO")
 CLAVES = ("riesgo", "probabilidad", "impacto", "mitigacion", "supervision", "estado_supervision", "inherente",
           "evidencia")

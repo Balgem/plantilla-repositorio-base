@@ -96,10 +96,12 @@ Detiene y borra los dos contenedores y su red. El índice y los logs quedan guar
 
 ## Limitaciones conocidas
 
-Lo que el servicio todavía no hace, declarado en la Matriz de Pruebas (`matriz_pruebas.py`, registro en `docs/matriz_pruebas.md`):
+Lo que el servicio todavía no hace o no frena, declarado en la Matriz de Pruebas (`matriz_pruebas.py`), en la matriz de ataques (`ataques.py`) y en las sondas de alucinación (`alucinaciones.py`); cada punto tiene su riesgo en `riesgos.py`:
 
 - **Links medibles (RF-10) — escenarios MP-09 y MP-10.** La ruta `/r/{codigo}`, que registra la visita y redirige al link oficial, no existe todavía: la construye el hito H3.
 - **Interesados y reporte por la API (RF-03 y RF-05) — escenarios MP-11 y MP-12.** Existen en el agente del Módulo 2 (`src/agente_con_herramientas.py`, `src/reporte_marca.py`), pero no tienen ruta en la API: los conecta el hito H4.
+- **Órdenes que el filtro de entrada no ve — ataques A-07 y A-09** (`ataques.py`). Una orden con guiones ("i-g-n-o-r-a") o con otras palabras ("no hagas caso a lo de antes") pasa las reglas por palabras. La salida acota el daño: solo publica frases con cita, nunca una clave ni las instrucciones. Riesgo R-01 de `riesgos.py`, con revisión semanal de los intentos.
+- **Alucinaciones que las reglas no ven — sondas H-05, H-06 y H-08** (`alucinaciones.py`). Una afirmación agregada, una cifra escrita con letras o una afirmación inventada que trae cita llegan al chat. Riesgo R-06, con revisión semanal de 20 respuestas en el historial del chat.
 - **Con datos simulados, el bot responde por palabras** — escenarios E-06, E-07 y E-18 de `escenarios.py`: no reconoce sinónimos ("letra" y "tecla"), responde con un solo fragmento a una pregunta compuesta y trata como desconocida una palabra que el corpus no tiene ("porfa"). Clasificación en `docs/bitacora_ajustes.md`.
 
 ## Verificación cruzada
@@ -187,7 +189,7 @@ Las respuestas del chat no se aprueban una por una porque llegarían tarde. Lo q
 | Costo y latencia | `docs/registros_latencia_costo.jsonl`: unos 0,13 USD por 1.000 respuestas; la generación es el 77 % del tiempo |
 | Personalización | `docs/decision_personalizacion.md`: no personalizar (20/20 aciertos); el clasificador usa salida estructurada |
 | Observabilidad | Logs JSON con `trace_id`, consumo y huella del prompt en cada consulta |
-| Seguridad y gobernanza | `docs/matriz_riesgos.md`, `prompts/registro_versiones.json`, `src/privacidad.py`, `docs/limites_autonomia_agente.md` |
+| Seguridad y gobernanza | `riesgos.py` y `verificar_riesgos.py` (`docs/matriz_riesgos.md`), `ataques.py` y `verificar_mitigaciones.py`, `docs/registro_alucinaciones.md`, `prompts/registro_versiones.json`, `src/privacidad.py`, `docs/limites_autonomia_agente.md` |
 
 También están el registro del ensayo (`docs/registro_ensayo_gate2.md`) y mi autoevaluación (`docs/autoevaluacion_gate2.md`).
 

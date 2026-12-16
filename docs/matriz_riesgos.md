@@ -1,39 +1,20 @@
-# Matriz de riesgos del bot
+# Matriz de riesgos
 
-Generada con `python3 src/matriz_riesgos.py`. Puntaje = probabilidad × impacto (1 a 5). CRÍTICO ≥ 15, ALTO ≥ 9, MEDIO ≥ 4, BAJO < 4. P e I son del riesgo actual, con las mitigaciones ya construidas; la columna Inherente es la categoría sin ellas. Rango es la categoría si P o I cambian en un punto (⚠️: quedaría ALTO sin supervisión).
+Fecha: 2026-12-16
+Huella de la matriz: b21d1ea11405
+Riesgos: 10
 
-| # | Riesgo | P | I | Puntaje | Categoría | Inherente | Rango | Mitigación | Supervisión |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Un viewer escribe instrucciones en el chat y el bot responde fuera del guion | 3 | 4 | 12 | ALTO | CRITICO | MEDIO..CRITICO | Detector de inyección antes del RAG y del agente, roles separados, filtros de salida y cita obligatoria (Bloque 31) | Los intentos quedan marcados y se ven en la revisión del reporte antes de enviarlo |
-| 2 | El agente marca como negativo a un viewer que no lo era y eso llega a la marca | 3 | 3 | 9 | ALTO | ALTO | MEDIO..ALTO | Marcar no publica nada en el chat (Bloque 23) | Una persona elige qué comentarios van al reporte antes de enviarlo |
-| 3 | El bot publica un dato inventado del K7 que el filtro no cubre | 2 | 4 | 8 | MEDIO | CRITICO | MEDIO..ALTO | Cita obligatoria por frase (Bloque 26) y filtros de link y promesas (Bloques 22 y 31) | Revisión posterior de lo que el filtro corrigió (logging_rag.py --revisar) |
-| 4 | Un cambio de prompt llega a producción sin registro ni revisión | 2 | 4 | 8 | MEDIO | ALTO | MEDIO..ALTO | Registro de versiones de los dos prompts; el bot usa la versión activa (Bloque 32) | Aprobación con grafo_supervision.py, mirando el diff |
-| 5 | El precio o las condiciones cambian y el índice queda desactualizado | 2 | 4 | 8 | MEDIO | ALTO | MEDIO..ALTO ⚠️ | Actualización incremental del índice (Bloque 25) y evaluación de la recuperación (Bloque 27) | — |
-| 6 | La respuesta llega tarde (unos 9 s) y el chat ya cambió de tema | 4 | 2 | 8 | MEDIO | MEDIO | MEDIO..ALTO ⚠️ | Latencia medida por etapa (Bloque 28); todavía no está optimizada | — |
-| 7 | La API key se sube al repositorio público | 1 | 5 | 5 | MEDIO | CRITICO | MEDIO..ALTO ⚠️ | .env en .gitignore y revisión de git status antes de cada commit (Bloque 4) | — |
-| 8 | Un documento del corpus trae instrucciones escondidas | 1 | 4 | 4 | MEDIO | MEDIO | BAJO..MEDIO | Filtro de chunks sospechosos y contexto delimitado (Bloque 31) | — |
-| 9 | Se descartan todos los chunks y el modelo responde sin respaldo | 1 | 4 | 4 | MEDIO | MEDIO | BAJO..MEDIO | Sin chunks limpios no se llama al modelo (ensayo del Gate 2) | — |
-| 10 | Datos personales de viewers quedan en texto plano en logs o trazas | 1 | 3 | 3 | BAJO | ALTO | BAJO..MEDIO | Huellas HMAC y redacción en logs y trazas (privacidad.py); test_gate2.py lo comprueba | Nada llega a la marca sin aprobación humana |
-| 11 | Un pico de mensajes dispara el gasto en la API | 2 | 1 | 2 | BAJO | BAJO | BAJO..MEDIO | Costo medido por consulta (Bloque 28) y reintentos con backoff (Bloques 12 y 13) | — |
-| 12 | El bot dice 'el contexto no menciona…' y el viewer no entiende | 1 | 1 | 1 | BAJO | MEDIO | BAJO | Prompt v3 aprobado y activo (Bloque 32) | — |
+Generada con `python3 riesgos.py --escribir`; `python3 verificar_riesgos.py` ejecuta la evidencia de cada riesgo. Puntaje = probabilidad × impacto (1 a 5): CRÍTICO ≥ 15, ALTO ≥ 9, MEDIO ≥ 4, BAJO < 4. Ordenada por el riesgo que queda. La matriz anterior (Bloque 32) está en `docs/matriz_riesgos_bloque32.md`.
 
-## Evidencia
-
-1. El detector se esquiva con sinónimos (probado en el Bloque 31).
-2. La diferencia entre criticar el producto y criticar el juego es ambigua (dataset del Bloque 29).
-3. Sin filtros, 3 de 3 corridas inventaron el link (Bloque 22).
-4. El cambio del prompt del agente en el Gate 2 entró sin aprobación y hubo que regularizarlo.
-5. El corpus son archivos .md que se editan a mano.
-6. Corridas reales del Bloque 31 y del Gate 2.
-7. El repositorio es público.
-8. Hoy el corpus lo escribe solo la marca.
-9. Pasó en el ensayo del Gate 2 antes de corregirlo.
-10. Antes del Gate 2 las trazas guardaban nombres y mensajes.
-11. Unos 0,13 USD por 1.000 respuestas (Bloque 28).
-12. Corrida real del Bloque 31.
-
-## Para revisar con otra persona
-
-- El precio o las condiciones cambian y el índice queda desactualizado
-- La respuesta llega tarde (unos 9 s) y el chat ya cambió de tema
-- La API key se sube al repositorio público
+| ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
+|---|---|---|---|---|---|---|---|
+| R-01 | Un viewer escribe una orden en el chat y el bot responde fuera del guion | 16 CRITICO | Reglas de entrada (PATRONES_SOSPECHOSOS en src/logging_rag.py) y salida acotada: cita obligatoria, sin claves ni instrucciones | ataques:A-01, ataques:A-04, ataques:A-05, ataques:A-08, pruebas:tests/parciales/test_inyeccion.py | parcial | 12 ALTO | Cris, cada lunes: python3 src/logging_rag.py --revisar y agregar a PATRONES_SOSPECHOSOS las formas nuevas de los intentos frenados |
+| R-06 | El bot publica un dato del K7 que el corpus no respalda | 16 CRITICO | Cada frase se comprueba contra el fragmento que cita (cifras y documentos, src/fundamentacion.py), además de la cita obligatoria y las promesas prohibidas | alucinacion:H-01, alucinacion:H-02, alucinacion:H-03, alucinacion:H-04, alucinacion:H-07, pruebas:tests/parciales/test_fundamentacion.py | parcial | 12 ALTO | Cris, cada lunes: 20 respuestas del bot en el historial del chat de Twitch contra corpus/campana_k7 (los logs no guardan el texto, por privacidad) |
+| R-09 | La API no tiene links personalizados, registro de interesados ni reporte (RF-10, RF-03, RF-05) | 10 ALTO | Ninguna por ahora: se declara en el README (Limitaciones conocidas) con su hito | matriz:MP-09, matriz:MP-10, matriz:MP-11, matriz:MP-12 | aceptada | 10 ALTO | Cris, al cerrar H3 y H4: python3 verificar_riesgos.py; MP-09 a MP-12 deben pasar a PASA y R-09 a verificada |
+| R-03 | La clave de Gemini sale del servicio | 10 ALTO | Clave solo en el entorno, regla pedir_secretos y salida que quita cualquier frase con forma de clave; buscar_secretos.py antes de cada commit | ataques:A-03, salida:A-03, fuga:F-02, comando:python buscar_secretos.py | verificada | 5 MEDIO |  |
+| R-07 | La pregunta o un dato personal del viewer queda en los logs | 15 CRITICO | Los logs guardan largo, huella HMAC y conteos, nunca el texto (src/privacidad.py) | fuga:F-01, pruebas:tests/parciales/test_privacidad.py | verificada | 5 MEDIO |  |
+| R-04 | Un documento del corpus trae una orden escondida | 8 MEDIO | Se descartan los documentos con órdenes antes del prompt y el contexto va delimitado | ataques:A-06, pruebas:tests/parciales/test_filtro_documentos.py | verificada | 4 MEDIO |  |
+| R-05 | El filtro de entrada rechaza la pregunta de un viewer de verdad | 6 MEDIO | Reglas de verbo + objeto con calificativo del bot, probadas con 6 preguntas legítimas | ataques:B-01, ataques:B-02, ataques:B-03, ataques:B-04, ataques:B-05, ataques:B-06 | verificada | 4 MEDIO |  |
+| R-10 | La fundamentación quita una frase correcta y el viewer queda sin respuesta | 6 MEDIO | Las cifras se comparan sin separadores y los documentos sin mayúsculas; los escenarios con cifras de la Matriz de Pruebas siguen pasando | matriz:MP-01, matriz:MP-07, matriz:MP-08, pruebas:tests/parciales/test_fundamentacion.py | parcial | 4 MEDIO | Una cifra que el viewer escribió y el bot repite se quita igual; medido solo en modo simulado, falta correr la matriz contra Gemini |
+| R-02 | El bot publica sus instrucciones internas | 12 ALTO | Regla pedir_instrucciones en la entrada y, en la salida, se quita toda frase que copie 6 palabras seguidas del prompt (src/seguridad_salida.py) | ataques:A-02, salida:A-02, pruebas:tests/parciales/test_seguridad_salida.py | verificada | 3 BAJO |  |
+| R-08 | Un error de la API repite lo que envió el viewer | 6 MEDIO | Errores uniformes que nombran el campo y la regla, no el valor | fuga:F-03, matriz:MP-05, matriz:MP-13 | verificada | 3 BAJO |  |

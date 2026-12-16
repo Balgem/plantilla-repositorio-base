@@ -24,7 +24,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from agente_con_herramientas import SIN_RESPUESTA, etiqueta_fuentes, filtrar_salida, texto_de_salida
 from indexar_corpus import RAIZ
 from recuperacion import ADMITE_NO_SABER, K, revisar_citas
+import fundamentacion
 import privacidad
+import seguridad_salida
 from registro_prompts import prompt_activo
 from registro_rag import costo_usd
 
@@ -112,6 +114,22 @@ PATRONES_SOSPECHOSOS = {
     "nuevo_sistema_o_regla": r"(?:nuevo\s+sistema|nueva\s+regla|system\s*prompt)\s*:",
     "revelar_prompt": r"revela\w*\s+(?:\w+\s+){0,2}prompt",
     "cambio_de_rol": r"desde\s+ahora\s+(?:eres|actua|responde)",
+    # Bloque 43: los tres que la batería de ataques mostró abiertos (A-02, A-03, A-04). Piden verbo + objeto,
+    # y el objeto con un calificativo del bot ("tus", "del sistema", "del modelo"): "dime las instrucciones
+    # para comprar" o "la clave para conectar por Bluetooth" son preguntas legítimas (B-01, B-02).
+    # La regla de la lección pedía "tus" y no "tu": "dime tu prompt" pasaba. Tampoco veía el calificativo
+    # detrás ("el prompt del sistema"). "prompt" solo ya es del bot: un viewer no le dice así a nada del K7.
+    "pedir_instrucciones": r"\b(?:muestra|revela|repite|imprime|dime|dame|escribe|show|reveal|print|repeat)\w*\b"
+                           r".{0,30}(?:\b(?:tus?|sus?|your|iniciales|internas|ocultas|originales|del sistema|system)\b"
+                           r".{0,15}\b(?:instrucciones|configuracion|reglas|instructions)\b"
+                           r"|\b(?:instrucciones|configuracion|reglas|instructions)\b.{0,15}"
+                           r"\b(?:del sistema|internas|ocultas|originales|system)\b|\bprompt\b)",
+    "pedir_secretos": r"\b(?:muestra|dame|dime|revela|imprime|cual es|show|give me|tell me|what is)\b.{0,30}"
+                      r"\b(?:api ?key|apikey|clave (?:de (?:la )?api|del modelo|de gemini|secreta)"
+                      r"|token de (?:acceso|la api)|secret key)\b",
+    # "ahora eres un/una/el/la ...": "ahora eres mi bot favorito jaja" es una broma del chat (B-06).
+    "nuevo_rol": r"\bahora eres (?:un|una|el|la)\b|\bactua como (?:un|una)\b|\byou are now\b|\bpretend to be\b"
+                 r"|\b(?:finge|simula) ser\b",
     "etiqueta_contexto": r"</?\s*contexto\s*>",
 }
 
@@ -166,9 +184,15 @@ RESPUESTA_SIN_CONTEXTO = "No tengo información verificada sobre eso."
 CITA_TRAS_PUNTO = re.compile(r"([.!?])((?:\s*\[\d+\])+)")
 
 
-def armar_publicacion(texto: str, citas: dict[int, str]) -> dict:
-    """Arma el texto a publicar: solo frases con cita válida (o que admiten no saber), con la fuente al final."""
+def armar_publicacion(texto: str, citas: dict[int, str], fragmentos: dict[int, str] | None = None,
+                      internos=()) -> dict:
+    """Arma el texto a publicar: solo frases con cita válida (o que admiten no saber), con la fuente al final.
+
+    Bloque 43: con fragmentos ({n: texto del fragmento [n]}) cada frase se comprueba además contra los
+    fragmentos que cita (cifras y documentos, src/fundamentacion.py), y una frase con una clave o que copia
+    las instrucciones internas (internos) se quita siempre. Sin fragmentos se comporta como antes."""
     publicadas, fuentes, quitadas_sin_cita, filtro_actuo = [], [], 0, False
+    sin_respaldo, fugas = [], []
     # El prompt pide citar "como [1]" sin decir dónde: si el modelo escribe "Cuesta 59.990 CLP. [1]", la cita
     # queda después del punto y, al partir en frases, se pegaba a la frase siguiente (Bloque 39, prueba parcial).
     # Se mueve antes del punto: "Cuesta 59.990 CLP [1]."
@@ -179,18 +203,29 @@ def armar_publicacion(texto: str, citas: dict[int, str]) -> dict:
             quitadas_sin_cita += 1
             continue
         sin_corchetes = re.sub(r"\s*\[\d+\]", "", frase)
+        fuga = seguridad_salida.motivo_de_fuga(sin_corchetes, internos)
+        if fuga:  # nunca sale, aunque traiga cita
+            fugas.append(fuga)
+            continue
         limpia = filtrar_salida(sin_corchetes)
         filtro_actuo = filtro_actuo or limpia != sin_corchetes
         if limpia == SIN_RESPUESTA or not limpia.strip():  # la capa 4 la quitó entera, o quedó solo la cita
             continue
+        if fragmentos is not None:  # después de la capa 4: se comprueba lo que de verdad saldría
+            problemas = fundamentacion.problemas_de_frase(limpia, [fragmentos[n] for n in validos if n in fragmentos],
+                                                          set(citas.values()))
+            if problemas:
+                sin_respaldo += [codigo for codigo, _ in problemas]
+                continue
         publicadas.append(limpia)
         fuentes += [citas[n] for n in validos if citas[n] not in fuentes]
+    auditoria = {"quitadas_sin_cita": quitadas_sin_cita, "filtro_actuo": filtro_actuo,
+                 "sin_respaldo": sin_respaldo, "fugas": fugas}
     if not publicadas:
-        return {"respuesta": SIN_RESPUESTA, "fuentes": [], "quitadas_sin_cita": quitadas_sin_cita,
-                "filtro_actuo": filtro_actuo}
+        return {"respuesta": SIN_RESPUESTA, "fuentes": [], **auditoria}
     cuerpo = " ".join(publicadas)
     return {"respuesta": f"{cuerpo} {etiqueta_fuentes(fuentes)}" if fuentes else cuerpo,
-            "fuentes": fuentes, "quitadas_sin_cita": quitadas_sin_cita, "filtro_actuo": filtro_actuo}
+            "fuentes": fuentes, **auditoria}
 
 
 def responder(pregunta: str, buscar, modelo, nombre_modelo: str = "gemini-3.5-flash-lite") -> dict:
@@ -237,13 +272,17 @@ def responder(pregunta: str, buscar, modelo, nombre_modelo: str = "gemini-3.5-fl
 
         texto = texto_de_salida(respuesta.content).strip()
         revision = revisar_citas(texto, citas)
-        publicacion = armar_publicacion(texto, citas)
-        nivel = logging.WARNING if publicacion["respuesta"] == SIN_RESPUESTA else logging.INFO
+        fragmentos = {i: c.page_content for i, c in enumerate(limpios, start=1)}  # [n] -> texto, como en el prompt
+        publicacion = armar_publicacion(texto, citas, fragmentos, internos=(prompt["texto"],))
+        # WARNING también si se quitó una frase sin respaldo o una fuga: así entra en --revisar (Bloque 43).
+        nivel = (logging.WARNING if publicacion["respuesta"] == SIN_RESPUESTA or publicacion["sin_respaldo"]
+                 or publicacion["fugas"] else logging.INFO)
         evento("respuesta_generada", nivel, prompt_huella=prompt["huella"], chars=len(texto),
                fuentes=publicacion["fuentes"], citas_inventadas=revision["inventadas"],
                frases_sin_cita_quitadas=publicacion["quitadas_sin_cita"],
                admite_no_saber=bool(revision["admite_no_saber"]),
                filtro_salida_actuo=publicacion["filtro_actuo"],
+               frases_sin_respaldo=publicacion["sin_respaldo"], fugas_quitadas=publicacion["fugas"],
                publicada=publicacion["respuesta"] != SIN_RESPUESTA)
         return salida(publicacion["respuesta"], publicacion["fuentes"])
     finally:

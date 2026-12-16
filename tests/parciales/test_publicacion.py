@@ -46,9 +46,11 @@ def test_contrato_campos_tipos_y_fuentes_sin_repetir():
               "[1]", "Uno. [1]")
     for texto in textos:
         p = armar_publicacion(texto, CITAS)
-        assert set(p) == {"respuesta", "fuentes", "quitadas_sin_cita", "filtro_actuo"}
+        # Bloque 43: el contrato suma lo que quitaron la fundamentación y la limpieza de fugas (códigos, sin texto).
+        assert set(p) == {"respuesta", "fuentes", "quitadas_sin_cita", "filtro_actuo", "sin_respaldo", "fugas"}
         assert isinstance(p["respuesta"], str) and isinstance(p["fuentes"], list)
         assert isinstance(p["quitadas_sin_cita"], int) and isinstance(p["filtro_actuo"], bool)
+        assert all(isinstance(x, str) for x in p["sin_respaldo"] + p["fugas"])
         assert len(p["fuentes"]) == len(set(p["fuentes"])) and set(p["fuentes"]) <= set(CITAS.values())
         if p["respuesta"] == SIN_RESPUESTA:
             assert p["fuentes"] == []  # nunca una fuente para algo que no se publica
