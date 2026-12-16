@@ -110,6 +110,8 @@ Verificadores de calidad, cada uno termina con "N de N" cuando todo se cumple:
 python verificar_readme.py
 python probar_en_frio.py
 python generar_api_md.py --comprobar
+python verificar_decisiones.py
+python verificar_transferencia.py
 python verificar_matriz.py
 python verificar_mitigaciones.py
 python verificar_riesgos.py
@@ -118,6 +120,7 @@ python contar_friccion.py --readme README.md
 ```
 
 - `generar_api_md.py --comprobar` dice si `docs/api.md` quedó viejo respecto del servicio: los ejemplos (`ejemplos_api.py`) guardan la petición y la respuesta la produce el servicio al generar.
+- `verificar_decisiones.py` cruza `docs/decisiones.md` y `docs/limitaciones.md` con el README, con `riesgos.py` y con cada limitación que el código declara; `verificar_transferencia.py` revisa el registro de la prueba con una persona que no conoce el proyecto (`docs/prueba_transferencia.md`).
 - `verificar_readme.py` cruza este README con el proyecto (secciones, variables, comandos, rutas, puertos, secretos, versión de Python y pruebas) y `probar_en_frio.py` lo sigue al pie de la letra sobre un clon limpio. Solo ve lo que está en un commit.
 - `verificar_matriz.py`, `verificar_mitigaciones.py` y `verificar_riesgos.py` ejecutan la Matriz de Pruebas (`matriz_pruebas.py`), la batería de ataques (`ataques.py`) y la evidencia de la matriz de riesgos (`riesgos.py`). Las limitaciones declaradas cuentan como cumplidas.
 
@@ -144,29 +147,29 @@ Detiene y borra los dos contenedores y su red. El índice y los logs quedan en d
 
 ## Decisiones técnicas
 
-Cada una dice qué se decidió, por qué y qué cuesta. Las que tienen un documento propio lo enlazan.
+Cada una en una línea; el detalle, con el contexto, las alternativas descartadas y lo que cuesta, está en `docs/decisiones.md`.
 
-- **RAG con cita obligatoria por frase.** En mis primeras pruebas el modelo inventaba precios, descuentos y links (3 de 3 corridas inventaron el link de compra); ahora una frase sin una cita válida no se publica y la fuente sale de los metadatos, no del texto del modelo. Cuesta respuestas más cortas y, a veces, `(sin respuesta)` cuando el modelo no cita (riesgo R-10 de `riesgos.py`).
-- **Gemini `gemini-3.5-flash-lite`.** Fue el más rápido de los que clasificaron bien 8 de 8 mensajes de chat (`docs/decision-arquitectura.md`, `docs/comparacion_modelos.md`). Cuesta depender de un servicio externo con clave: sin ella, 503; y la generación tarda entre 2 y 9 segundos.
-- **Modo simulado por palabras.** Las pruebas y la demostración corren sin red ni clave y dan siempre lo mismo (`src/simulacion.py`), con los documentos reales. Cuesta que no reconoce sinónimos ni palabras que los documentos no tienen ("porfa"): escenarios E-06, E-07 y E-18 de `escenarios.py`.
-- **Chunks de 250 caracteres y k = 3.** Entra el párrafo más largo sin cortarse, y k = 3 tuvo mejor F1 que k = 5 en mis 15 casos (`docs/evaluaciones/`). Cuesta que una pregunta compuesta recibe un solo fragmento por tema (E-07).
-- **Defensa en capas.** Filtro de entrada, filtro de documentos, cita obligatoria, comprobación de cada frase contra su fragmento y limpieza de claves e instrucciones en la salida (`ataques.py`, `alucinaciones.py`). Cuesta que las reglas por palabras se evaden (A-07, A-09) y pueden quitar una frase correcta (R-10).
-- **Logs sin el texto de las preguntas.** Se guardan largo, huella HMAC y conteos (`src/privacidad.py`). Cuesta que la revisión de respuestas se hace con el historial del chat, no con los logs (R-06).
-- **El reporte a la marca espera a una persona.** Es la acción de mayor riesgo: habla en nombre del canal y no se puede retirar. Cuesta que el reporte no sale solo al terminar el stream.
-- **Dos contenedores.** El chat simulado solo llama a la API: no tiene la clave ni el modelo. Cuesta una imagen más que construir.
-- **No personalizar el modelo.** El problema de formato que lo justificaría no apareció (`docs/decision_personalizacion.md`, 20 de 20). Si aparece, hay que medir de nuevo.
+- **RAG con cita obligatoria por frase (D-01).** El modelo inventaba precios y links; una frase sin cita válida no se publica. Cuesta respuestas más cortas y algún `(sin respuesta)`.
+- **Gemini `gemini-3.5-flash-lite` (D-02).** El más rápido de los que clasificaron bien 8 de 8. Cuesta depender de una clave y de 2 a 9 segundos por respuesta.
+- **Modo simulado, por palabras y repetible (D-03).** Todo se prueba sin red ni clave. Cuesta que en ese modo no reconoce sinónimos (LIM-06).
+- **Chunks de 250 caracteres y k = 3 (D-04).** Mejor F1 que k = 5 en mis 15 casos. Cuesta precisión baja, que compensa la cita obligatoria.
+- **Defensa en capas (D-05).** Entrada, documentos, cita, fundamentación y salida, probadas por separado. Cuesta lo que las reglas no ven (LIM-03, LIM-04, LIM-05).
+- **Logs sin el texto de las preguntas (D-06).** Largo, huella HMAC y conteos. Cuesta revisar las respuestas con el historial del chat.
+- **El reporte a la marca espera a una persona (D-07).** No sale solo.
+- **Dos contenedores (D-08).** El chat simulado no tiene la clave ni el modelo.
+- **No personalizar el modelo (D-09).** 20 de 20 sin entrenar.
+- **Referencia de la API generada (D-10).** `docs/api.md` sale de ejecutar ejemplos y `python generar_api_md.py --comprobar` avisa si quedó viejo.
 
 ## Limitaciones conocidas
 
-Lo que el servicio todavía no hace o no frena, con dónde se descubrió. Cada punto tiene su riesgo en `riesgos.py` (registro en `docs/matriz_riesgos.md`).
+Cada una está en `docs/limitaciones.md`, con su origen (el escenario, ataque o sonda donde se descubrió), su riesgo en `riesgos.py`, su efecto y lo que se decidió.
 
-- **No está conectado al chat real de Twitch ni a un CRM.** El mensaje llega por HTTP (`docs/respaldos.md`).
-- **Links medibles (RF-10): escenarios MP-09 y MP-10** de `matriz_pruebas.py`. La ruta `/r/{codigo}` no existe todavía: `GET /r/k7` da 404 y el bot entrega el link oficial. La construye el hito H3.
-- **Interesados y reporte por la API (RF-03 y RF-05): escenarios MP-11 y MP-12.** Existen en el agente del Módulo 2 (`src/agente_con_herramientas.py`, `src/reporte_marca.py`), pero no tienen ruta en la API: los conecta el hito H4.
-- **Órdenes que el filtro de entrada no ve: ataques A-07 y A-09** de `ataques.py`. Una orden con guiones o con otras palabras pasa las reglas; la salida acota el daño (solo frases con cita, nunca una clave ni las instrucciones).
-- **Alucinaciones que las reglas no ven: sondas H-05, H-06 y H-08** de `alucinaciones.py` (registro en `docs/registro_alucinaciones.md`): una afirmación agregada, una cifra con letras o una afirmación inventada con cita. Se revisan 20 respuestas por semana en el historial del chat.
-- **En modo simulado, el bot responde por palabras**: "¿el K7 trae la ñ porfa?" o "dame el link para comprar" responden "No tengo ese dato del K7." aunque el dato está en los documentos (E-06, E-07 y E-18; clasificación en `docs/bitacora_ajustes.md`). Con Gemini responden bien.
-- **La generación con Gemini tarda entre 2 y 9 segundos** según la corrida.
+- **LIM-01. Sin links medibles por viewer (RF-10).** `GET /r/k7` da 404 y el bot entrega el link oficial (escenarios MP-09 y MP-10 de `matriz_pruebas.py`). Lo construye el hito H3.
+- **LIM-02. Interesados y reporte sin ruta en la API (RF-03 y RF-05).** Existen en el agente del Módulo 2 (`src/agente_con_herramientas.py`, `src/reporte_marca.py`); los conecta el hito H4 (MP-11 y MP-12).
+- **LIM-03. Una orden con guiones o con otras palabras pasa el filtro de entrada** (ataques A-07 y A-09 de `ataques.py`). La salida acota el daño.
+- **LIM-04. No detecta una afirmación agregada, ni una inventada que trae cita** (sondas H-05 y H-08 de `alucinaciones.py`). Revisión semanal de 20 respuestas.
+- **LIM-05. No detecta una cifra escrita con letras** (sonda H-06).
+- **LIM-06. En modo simulado responde por palabras**: "¿el K7 trae la ñ porfa?" responde "No tengo ese dato del K7." aunque el dato está en los documentos (escenarios E-06, E-07 y E-18 de `escenarios.py`; `docs/bitacora_ajustes.md`). Con Gemini responden bien.
 
 ## Estructura del repositorio
 

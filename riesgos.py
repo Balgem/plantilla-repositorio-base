@@ -176,6 +176,20 @@ RIESGOS = [
         "nota": "Una cifra que el viewer escribió y el bot repite se quita igual; medido solo en modo simulado, "
                 "falta correr la matriz contra Gemini",
     },
+    {
+        "id": "R-11",
+        "riesgo": "En modo simulado el bot responde por palabras: sin sinónimos ni palabras que el corpus no tiene",
+        "origen": "escenarios E-06, E-07 y E-18 de escenarios.py; docs/bitacora_ajustes.md",
+        "probabilidad": 3,  # pasa en cada demostración sin clave
+        "impacto": 2,  # quien prueba cree que el bot no sabe algo que el corpus sí trae
+        "mitigacion": "Ninguna en el modo simulado: se declara en el README y en docs/limitaciones.md (LIM-06)",
+        "evidencia": ["escenario:E-06", "escenario:E-07", "escenario:E-18"],
+        "estado": "aceptada",
+        "residual": {"probabilidad": 3, "impacto": 2},
+        "limites": ["E-06", "E-07", "E-18"],
+        "nota": "Entender sinónimos exige embeddings reales (Gemini); el modo simulado existe para probar sin clave "
+                "y repetible, y se prefiere que diga No tengo a que invente (D-03)",
+    },
 ]
 
 

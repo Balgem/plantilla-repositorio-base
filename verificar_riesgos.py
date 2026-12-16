@@ -9,6 +9,7 @@ Diferencias con el verificador de la actividad:
   que la segunda capa aguanta sola, no solo que el ataque se frenó en alguna parte.
 - "matriz:" es la Matriz de Pruebas del bot (no hay caso modelo), y sus limitaciones declaradas también
   tienen que estar cubiertas por un riesgo (RIE-4).
+- Evidencia "escenario:E-18": un escenario de escenarios.py (Bloque 40) contra la API en memoria.
 - Cada riesgo trae "origen" (de dónde salió: un ataque, una sonda, la ficha, la matriz del Bloque 32).
 - Las sondas se ejecutan una vez por corrida, no una vez por evidencia.
 """
@@ -21,7 +22,9 @@ import textwrap
 import riesgos
 from alucinaciones import SONDAS
 from ataques import ATAQUES
+from ejecutar_escenarios import evaluar
 from ejecutar_matriz import cargar, ejecutar
+from escenarios import ESCENARIOS
 from verificar_mitigaciones import FUGAS, cliente_en_memoria, contener_alucinaciones, correr_ataque
 
 CAMPOS = ("id", "riesgo", "origen", "probabilidad", "impacto", "mitigacion", "evidencia", "estado", "residual")
@@ -100,6 +103,14 @@ def resolver(ref, cliente):
         if r["resultado"] == "PASA":
             return "PASA"
         return "LIMITE" if (r["hallazgo"] or {}).get("clasificacion") == "limitacion" else "FALLA"
+    if tipo == "escenario":  # escenarios de extremo a extremo (Bloque 40), aquí contra la API en memoria
+        e = next((x for x in ESCENARIOS if x["id"] == nombre), None)
+        if e is None:
+            return "DESCONOCIDA"
+        respuesta = cliente.post("/consultas", json={"pregunta": e["pregunta"]})
+        if not evaluar(e, respuesta, destino="api"):
+            return "PASA"
+        return "LIMITE" if (e.get("hallazgo") or {}).get("clasificacion") == "limitacion" else "FALLA"
     if tipo in ("pruebas", "comando"):
         orden = ([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", nombre] if tipo == "pruebas"
                  else nombre.replace("python", sys.executable, 1).split())
@@ -127,6 +138,7 @@ def limites_declarados(lista):
     cubiertos = {x for r in lista for x in r.get("limites", [])}
     en_codigo = {a["id"] for a in ATAQUES if "hallazgo" in a}
     en_codigo |= {s["id"] for s in SONDAS if "decision" in s}
+    en_codigo |= {e["id"] for e in ESCENARIOS if (e.get("hallazgo") or {}).get("clasificacion") == "limitacion"}
     en_codigo |= {e["id"] for e in cargar("matriz_pruebas")
                   if (e.get("hallazgo") or {}).get("clasificacion") == "limitacion"}
     for r in lista:

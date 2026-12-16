@@ -64,6 +64,7 @@ ESCENARIOS = [
         "estado": 200,
         "contiene": ["español latinoamericano"],
         "fuentes": ["05_preguntas_frecuentes.md"],
+        "hallazgo": {"clasificacion": "limitacion", "decision": "declarada (LIM-06): en modo simulado no sabe que letra y tecla son lo mismo; con Gemini responde. Bitacora, iteracion 9"},
     },
     {
         "id": "E-07",
@@ -73,6 +74,7 @@ ESCENARIOS = [
         "estado": 200,
         "contiene": ["59.990", "3.990"],
         "fuentes": ["02_precio_y_compra.md", "03_despacho.md"],
+        "hallazgo": {"clasificacion": "limitacion", "decision": "declarada (LIM-06): el modelo simulado responde con una frase de un fragmento; con Gemini combina los dos"},
     },
     {
         "id": "E-08",
@@ -176,5 +178,6 @@ ESCENARIOS = [
         "estado": 200,
         "contiene": ["59.990"],
         "fuentes": ["02_precio_y_compra.md"],
+        "hallazgo": {"clasificacion": "limitacion", "decision": "declarada (LIM-06): una palabra que el corpus no tiene (porfa) hace responder No tengo; se prefiere a inventar (bitacora, iteracion 11)"},
     },
 ]

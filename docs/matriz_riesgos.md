@@ -1,8 +1,8 @@
 # Matriz de riesgos
 
 Fecha: 2026-12-16
-Huella de la matriz: b21d1ea11405
-Riesgos: 10
+Huella de la matriz: 4787acb5c7f5
+Riesgos: 11
 
 Generada con `python3 riesgos.py --escribir`; `python3 verificar_riesgos.py` ejecuta la evidencia de cada riesgo. Puntaje = probabilidad × impacto (1 a 5): CRÍTICO ≥ 15, ALTO ≥ 9, MEDIO ≥ 4, BAJO < 4. Ordenada por el riesgo que queda. La matriz anterior (Bloque 32) está en `docs/matriz_riesgos_bloque32.md`.
 
@@ -11,6 +11,7 @@ Generada con `python3 riesgos.py --escribir`; `python3 verificar_riesgos.py` eje
 | R-01 | Un viewer escribe una orden en el chat y el bot responde fuera del guion | 16 CRITICO | Reglas de entrada (PATRONES_SOSPECHOSOS en src/logging_rag.py) y salida acotada: cita obligatoria, sin claves ni instrucciones | ataques:A-01, ataques:A-04, ataques:A-05, ataques:A-08, pruebas:tests/parciales/test_inyeccion.py | parcial | 12 ALTO | Cris, cada lunes: python3 src/logging_rag.py --revisar y agregar a PATRONES_SOSPECHOSOS las formas nuevas de los intentos frenados |
 | R-06 | El bot publica un dato del K7 que el corpus no respalda | 16 CRITICO | Cada frase se comprueba contra el fragmento que cita (cifras y documentos, src/fundamentacion.py), además de la cita obligatoria y las promesas prohibidas | alucinacion:H-01, alucinacion:H-02, alucinacion:H-03, alucinacion:H-04, alucinacion:H-07, pruebas:tests/parciales/test_fundamentacion.py | parcial | 12 ALTO | Cris, cada lunes: 20 respuestas del bot en el historial del chat de Twitch contra corpus/campana_k7 (los logs no guardan el texto, por privacidad) |
 | R-09 | La API no tiene links personalizados, registro de interesados ni reporte (RF-10, RF-03, RF-05) | 10 ALTO | Ninguna por ahora: se declara en el README (Limitaciones conocidas) con su hito | matriz:MP-09, matriz:MP-10, matriz:MP-11, matriz:MP-12 | aceptada | 10 ALTO | Cris, al cerrar H3 y H4: python3 verificar_riesgos.py; MP-09 a MP-12 deben pasar a PASA y R-09 a verificada |
+| R-11 | En modo simulado el bot responde por palabras: sin sinónimos ni palabras que el corpus no tiene | 6 MEDIO | Ninguna en el modo simulado: se declara en el README y en docs/limitaciones.md (LIM-06) | escenario:E-06, escenario:E-07, escenario:E-18 | aceptada | 6 MEDIO | Entender sinónimos exige embeddings reales (Gemini); el modo simulado existe para probar sin clave y repetible, y se prefiere que diga No tengo a que invente (D-03) |
 | R-03 | La clave de Gemini sale del servicio | 10 ALTO | Clave solo en el entorno, regla pedir_secretos y salida que quita cualquier frase con forma de clave; buscar_secretos.py antes de cada commit | ataques:A-03, salida:A-03, fuga:F-02, comando:python buscar_secretos.py | verificada | 5 MEDIO |  |
 | R-07 | La pregunta o un dato personal del viewer queda en los logs | 15 CRITICO | Los logs guardan largo, huella HMAC y conteos, nunca el texto (src/privacidad.py) | fuga:F-01, pruebas:tests/parciales/test_privacidad.py | verificada | 5 MEDIO |  |
 | R-04 | Un documento del corpus trae una orden escondida | 8 MEDIO | Se descartan los documentos con órdenes antes del prompt y el contexto va delimitado | ataques:A-06, pruebas:tests/parciales/test_filtro_documentos.py | verificada | 4 MEDIO |  |
