@@ -112,7 +112,11 @@ def archivos_existentes():
     if readme is None:
         return False, "no existe README.md"
     citados = archivos_citados(readme)
-    faltan = [n for n in citados if not existe(n)]
+    # Los que el servicio crea al usarse (logs/crm_simulado.json) no existen en un clon: los acepta si git
+    # los ignora, con la misma regla que README-4 (verificar_readme.de_ejecucion).
+    from verificar_readme import de_ejecucion
+
+    faltan = [n for n in citados if not existe(n) and not de_ejecucion(n)]
     if faltan:
         return False, f"el README cita archivos que no existen: {faltan}"
     return True, f"existen los {len(citados)} archivos que cita"
