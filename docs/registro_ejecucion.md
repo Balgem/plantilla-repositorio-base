@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-07 20:16:27 |
-| Commit del código | 7157443 (sin cambios) |
+| Fecha (UTC) | 2026-12-17 03:17:33 |
+| Commit del código | 1c9b250 (sin cambios) |
 | Código en los contenedores | igual al de la carpeta (api y chat) |
 | Modo de la API (/salud) | modo simulado · entorno desarrollo · modelo configurado |
 | Python | terminal 3.13.18; contenedor 3.13.18 |
@@ -28,7 +28,7 @@
 ## Resultados
 
 - Escenarios: 15 de 18 cumplidos (por el chat simulado).
-- Pruebas automáticas: 534 pasan, 0 fallan (2 omitidas).
+- Pruebas automáticas: 700 pasan, 0 fallan (2 omitidas).
 - Ajustes: 11 iteraciones, 8 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
