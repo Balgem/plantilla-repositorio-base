@@ -10,6 +10,9 @@ Diferencias con el verificador de la actividad:
 - EJE-2 avisa de las filas que no tienen siete celdas (en la actividad se ignoraban en silencio).
 - EJE-3 exige además que la API corra en modo simulado: con Gemini dos corridas no son repetibles, y cada
   una cuesta tokens.
+- EJE-4 cuenta como LIMITE un escenario con una limitación declarada en escenarios.py (E-06, E-07 y E-18,
+  LIM-06), como verificar_mitigaciones.py. Falla si un escenario falla sin declararla, o si una declarada ya
+  no ocurre. (Se agregó en el Gate 3: el Bloque 45 declaró las tres y EJE-4 las seguía contando como fallas.)
 """
 
 import re
@@ -112,13 +115,26 @@ def solucion_responde():
     return True, "el chat y la API responden en /salud, en modo simulado"
 
 
+def limitaciones_declaradas():
+    return {e["id"] for e in ESCENARIOS if e.get("hallazgo", {}).get("clasificacion") == "limitacion"}
+
+
 def escenarios_cumplen():
+    """Un escenario con una limitación declarada (LIM-06 en modo simulado) cuenta como LIMITE, como en
+    verificar_mitigaciones.py; uno que falla sin declararla, o una limitación que ya no ocurre, hace fallar."""
     resultados = ee.correr()
-    fallan = [r["id"] for r in resultados if r["motivos"]]
+    declaradas = limitaciones_declaradas()
+    fallan = [r["id"] for r in resultados if r["motivos"] and r["id"] not in declaradas]
+    limites = [r["id"] for r in resultados if r["motivos"] and r["id"] in declaradas]
+    ya_pasan = [r["id"] for r in resultados if not r["motivos"] and r["id"] in declaradas]
     total = len(resultados)
+    cumplidos = total - len(fallan) - len(limites)
     if fallan:
-        return False, f"{total - len(fallan)} de {total}; fallan {fallan}"
-    return True, f"{total} de {total} escenarios cumplidos"
+        return False, f"{cumplidos} de {total}; fallan sin limitacion declarada {fallan}"
+    if ya_pasan:
+        return False, f"{ya_pasan} ya pasan: su limitacion declarada quedo vieja (quitala de escenarios.py)"
+    extra = f" y {len(limites)} limitacion(es) declarada(s) {limites}" if limites else ""
+    return True, f"{cumplidos} de {total} escenarios cumplidos{extra}"
 
 
 def repetible_y_coherente():
