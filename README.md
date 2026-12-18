@@ -20,7 +20,58 @@ curl -s -X POST http://127.0.0.1:8001/consultas -H "Content-Type: application/js
 {"respuesta":"El precio del teclado K7 durante la campaña es 59.990 CLP, con IVA incluido. (Fuente: 02_precio_y_compra.md)","fuentes":["02_precio_y_compra.md"],"trace_id":"trace-417370f0"}
 ```
 
-Proyecto de la Especialización en Desarrollo con IA Generativa (Gate 2: servicio IA modular con RAG).
+Proyecto de la Especialización en Desarrollo con IA Generativa: entrega final (Gate 3), sobre el servicio IA modular con RAG del Gate 2.
+
+## Guía para el evaluador (Gate 3)
+
+Esta sección resume el recorrido de evaluación; el resto del README tiene el detalle de cada paso. El resultado de la última corrida completa, con Docker, está en `docs/gate3.md`: **APRUEBA, 97,4 de 100 (nota 6,8)**. No hace falta una clave de Gemini: todo se puede comprobar en modo simulado.
+
+**1. Levantar la solución** (Docker abierto; la primera construcción tarda varios minutos):
+
+```bash
+git clone -b modulo-3 https://github.com/Balgem/plantilla-repositorio-base.git
+cd plantilla-repositorio-base
+cp .env.example .env
+SERVICIO_SIMULADO=1 docker compose up -d --build --wait
+```
+
+Sin `SERVICIO_SIMULADO=1` y sin clave en `.env`, la API arranca pero cada pregunta responde 503 (ver "Configuración").
+
+**2. Usarla como un viewer y como la marca:** los pasos 1 a 5 de "Cómo comprobar que funciona": el chat simulado en http://127.0.0.1:8081, la API en http://127.0.0.1:8001/docs, y el recorrido de un comprador y del reporte que espera la aprobación de una persona.
+
+**3. Ejecutar la evidencia** (Python 3.13, ver "Instalación para desarrollo"; unos cinco minutos). `verificar_gate3.py` corre todos los verificadores, los agrupa por criterio de la rúbrica y calcula el puntaje. Con `--con-docker` levanta y apaga la composición por su cuenta, así que primero se apaga:
+
+```bash
+docker compose down
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python verificar_gate3.py --con-docker
+```
+
+**Dónde está cada criterio de la rúbrica** (pesos de `rubrica_gate3.py`). Cada comando termina con "N de N" cuando todo se cumple:
+
+| Criterio | Peso | Evidencia | Cómo comprobarlo |
+|---|---|---|---|
+| C1 Problema, requerimientos y arquitectura | 10 | `docs/ficha_diseno_funcional.md`, `docs/diagrama_arquitectura.png`, `docs/decisiones.md` (13 decisiones con alternativas y costo) | `python verificar_ficha_completa.py`, `python verificar_decisiones.py` |
+| C2 Funcionamiento end-to-end | 25 | "Cómo comprobar que funciona", `docs/registro_ejecucion.md`, `docs/bitacora_ajustes.md` | `python probar_en_frio.py`, `python ensayo_demo.py`; con Docker, `python verificar_stack.py` y `python verificar_ejecucion.py` |
+| C3 Integración IA, orquestación y RAG | 15 | `servicio_rag.py`, `src/logging_rag.py`, `src/fundamentacion.py`, `src/reporte_marca.py` (LangGraph con aprobación humana), `docs/evaluaciones/` | `python verificar_mitigaciones.py` |
+| C4 Backend FastAPI y Docker | 15 | `servicio/`, `docs/api.md` (22 ejemplos ejecutados), `Dockerfile`, `compose.yaml` | `python verificar_servicio.py --simulado`, `python generar_api_md.py --comprobar`, `python verificar_dockerfile.py`, `python verificar_entrega.py` |
+| C5 QA, pruebas y evaluación de calidad | 10 | `tests/` (700 pruebas, sin red ni clave), `docs/matriz_pruebas.md`, `docs/pruebas_parciales.md` | `python -m pytest -q`, `python verificar_matriz.py`, `python verificar_parciales.py` |
+| C6 Seguridad, riesgos y trazabilidad | 10 | `docs/matriz_riesgos.md` (12 riesgos), `docs/limitaciones.md`, `docs/registro_ejecucion.md` | `python verificar_riesgos.py`, `python buscar_secretos.py`; con Docker, `python verificar_registro.py` |
+| C7 Documentación técnica | 5 | este README, `docs/api.md`, `docs/prueba_transferencia.md` | `python verificar_readme.py`, `python verificar_transferencia.py` |
+| C8 Demo y defensa técnica | 10 | `docs/defensa.md` (guion de 8 minutos), `docs/demo_respaldo.md` (plan B de la demo) | `python medir_guion.py`, `python ensayo_demo.py --comprobar` |
+
+**Criterios no compensables:**
+
+| Criterio | Cómo se comprueba |
+|---|---|
+| NC-1 Se ejecuta de punta a punta en contenedores | `python verificar_stack.py` y `python verificar_ejecucion.py`, con Docker |
+| NC-2 Endpoints funcionales y validados | `python verificar_servicio.py --simulado`; cada estado de cada ruta tiene un ejemplo ejecutado en `docs/api.md` |
+| NC-3 Demo en vivo, no grabada | La hace el autor en la defensa: los siete pasos de `docs/defensa.md` sobre la composición. `docs/demo_respaldo.md` solo se muestra si algo falla |
+| NC-4 Sin credenciales ni datos reales | `python buscar_secretos.py` (y `python buscar_secretos.py bot-k7/api:0.3` sobre la imagen). `.env` está en `.gitignore` y `.dockerignore`; el corpus (`corpus/campana_k7/`) es ficticio |
+
+**Pendientes al entregar, declarados:** la verificación cruzada por otra persona (`docs/verificacion_cruzada.md`, ENT-6 de `verificar_entrega.py`) y la prueba de transferencia con alguien que no conoce el proyecto (`docs/prueba_transferencia.md`). Son los 2,6 puntos que faltan en C4 y C7; las plantillas están listas y no se rellenan sin la persona.
 
 ## Requisitos
 
@@ -52,7 +103,7 @@ En Windows, la activación es `.venv\Scripts\activate`. Hay dos archivos de depe
 ## Configuración
 
 1. Copia el archivo de ejemplo: `cp .env.example .env`. Es un archivo oculto (empieza con punto): `ls -a` lo muestra.
-2. Abre `.env` y completa los valores. El archivo `.env` no se sube a git (está en `.gitignore`) ni entra a las imágenes (está en `.dockerignore`). Escribe cada línea como `NOMBRE=valor`, sin comillas y sin comentarios al final.
+2. Abre `.env` y completa los valores. **Sin clave de Gemini**, cambia `SERVICIO_SIMULADO=0` por `SERVICIO_SIMULADO=1` (o arranca con la variable delante, como en "Cómo arrancar"): si no, las preguntas responden 503. El archivo `.env` no se sube a git (está en `.gitignore`) ni entra a las imágenes (está en `.dockerignore`). Escribe cada línea como `NOMBRE=valor`, sin comillas y sin comentarios al final.
 
 | Variable | Tipo | Qué es | Si la dejas vacía |
 |---|---|---|---|
@@ -79,7 +130,7 @@ Con Docker, desde la raíz del repositorio:
 docker compose up -d --build
 ```
 
-La primera vez construye las dos imágenes (`bot-k7/api:0.3` y `bot-k7/chat:0.1`) y tarda varios minutos; las siguientes, segundos. El chat simulado espera a que la API esté sana. Cuando el comando termina, la solución queda en estas direcciones, solo para tu equipo:
+Sin clave de Gemini en `.env`, arranca en modo simulado: `SERVICIO_SIMULADO=1 docker compose up -d --build`. La primera vez construye las dos imágenes (`bot-k7/api:0.3` y `bot-k7/chat:0.1`) y tarda varios minutos; las siguientes, segundos. El chat simulado espera a que la API esté sana. Cuando el comando termina, la solución queda en estas direcciones, solo para tu equipo:
 
 - Chat simulado: http://127.0.0.1:8081
 - API y su documentación interactiva: http://127.0.0.1:8001/docs
@@ -238,7 +289,9 @@ SERVICIO_SIMULADO=1 docker compose up -d --build --wait
 python ensayo_demo.py --url http://127.0.0.1:8001
 ```
 
-### Criterios no compensables
+### Criterios no compensables del Gate 2
+
+Los del Gate 3 están en la "Guía para el evaluador", al inicio.
 
 | Criterio | Cómo se cumple | Prueba |
 |---|---|---|
