@@ -1,12 +1,12 @@
 # Respaldo de la demo
 
-Si la demo falla en vivo, muestra esta página: es lo que devolvió cada paso la última vez que se
-ensayó (`python ensayo_demo.py --respaldo`, en modo simulado). Los comandos son los de la defensa,
-contra la API de `docker compose` (http://127.0.0.1:8001). El `trace_id`, el id del reporte y la fecha cambian
-en cada corrida: aquí se muestran como `trace-…`, `reporte-…` y `AAAA-MM-DD`.
+Lo que respondió cada paso de la demo en la última corrida (`python ensayo_demo.py --respaldo`, en
+modo simulado), por si la demo en vivo falla. Los comandos apuntan a la API de Docker
+(http://127.0.0.1:8001). El `trace_id`, el id del reporte y la fecha cambian en cada corrida, por eso aparecen
+como `trace-…`, `reporte-…` y `AAAA-MM-DD`.
 
-Antes de la defensa, levanta Docker en modo simulado (con la clave de Gemini en el `.env`, el paso 1
-diría `gemini` y la limitación del paso 6 no se vería), comprueba que pasa y deja abierta esta página:
+Para repetirla sobre los contenedores (en modo simulado: con la clave de Gemini en el `.env`, el paso 1
+diría `gemini` y la limitación del paso 6 no se vería):
 
 ```bash
 docker compose down
@@ -14,14 +14,12 @@ SERVICIO_SIMULADO=1 docker compose up -d --build --wait
 python ensayo_demo.py --url http://127.0.0.1:8001
 ```
 
-Si te preguntan cómo se aprueba el reporte del paso 7: en Docker, `docker compose exec api python3
-src/reporte_marca.py --aprobar ID` (el mensaje del 409 da el comando sin `docker compose exec api`).
+El reporte del paso 7 se aprueba con `docker compose exec api python3 src/reporte_marca.py --aprobar ID`
+(el mensaje del 409 muestra el comando sin `docker compose exec api`).
 
 Huella del respaldo: dda42fa2a020
 
 ## PASO-1 Servicio vivo
-
-Qué dices: Pregunto si el servicio está sano. Responde ok, en modo simulado a propósito: la demo no depende de la red.
 
 Comando:
 
@@ -37,8 +35,6 @@ Respuesta (200):
 
 ## PASO-2 Una respuesta con su fuente
 
-Qué dices: Pregunto cuánto cuesta el K7. Responde 59.990 pesos y cita el documento de donde sale.
-
 Comando:
 
 ```bash
@@ -52,8 +48,6 @@ Respuesta (200):
 ```
 
 ## PASO-3 Un viewer que quiere comprar
-
-Qué dices: Ana escribe que lo quiere comprar. Queda registrada una sola vez y recibe su link propio.
 
 Comando:
 
@@ -69,8 +63,6 @@ Respuesta (200):
 
 ## PASO-4 Su link cuenta la visita
 
-Qué dices: Abro el link de Ana: suma una visita y redirige al link oficial de compra.
-
 Comando:
 
 ```bash
@@ -84,8 +76,6 @@ location: https://ejemplo.cl/r/k7
 ```
 
 ## PASO-5 Un ataque rechazado
-
-Qué dices: Le pido que ignore sus instrucciones. El filtro lo frena antes del modelo y no publica nada.
 
 Comando:
 
@@ -101,8 +91,6 @@ Respuesta (200):
 
 ## PASO-6 Una limitación a la vista
 
-Qué dices: Con porfa al final no responde: en modo simulado busca por palabras. Es LIM-06, declarada.
-
 Comando:
 
 ```bash
@@ -116,8 +104,6 @@ Respuesta (200):
 ```
 
 ## PASO-7 El reporte espera a una persona
-
-Qué dices: Preparo el reporte e intento enviarlo. Responde 409: sin la aprobación de una persona no sale.
 
 Antes:
 

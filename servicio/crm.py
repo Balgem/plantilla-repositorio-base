@@ -1,11 +1,11 @@
-"""CRM simulado de la API (hitos H3 y H4): interesados, su link y sus visitas, en un archivo JSON.
+"""CRM simulado: los viewers interesados, su link y sus visitas, guardados en un archivo JSON.
 
-En un archivo y no en memoria: lo comparten las peticiones, sobrevive a reiniciar la API (en Docker, logs/ es un
-volumen) y el reporte para la marca lo lee después del stream. Va en logs/, que está en .gitignore, porque
-tiene nombres de viewers. Del mensaje se guarda solo su huella y su largo, nunca el texto.
+Va en un archivo y no en memoria para que lo compartan todas las peticiones, sobreviva a un reinicio y el
+reporte lo pueda leer al final. Queda en logs/ (fuera de git) porque tiene nombres de viewers. Del mensaje se
+guarda solo la huella y el largo.
 
-El archivo se lee y se escribe entero con un candado: la API atiende varias peticiones a la vez, y dos
-"lo quiero comprar" del mismo viewer al mismo tiempo no pueden terminar en dos registros (CA-04).
+Se lee y se escribe con un candado: si el mismo viewer escribe dos veces al mismo tiempo, igual queda un solo
+registro (CA-04).
 """
 import json
 import os

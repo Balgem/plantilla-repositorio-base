@@ -1,14 +1,12 @@
-"""El reporte para la marca desde la API (hito H4, RF-05), con la aprobación humana del Módulo 2 (D-07).
+"""Reporte para la marca desde la API, con aprobación humana (RF-05, D-07 y D-12).
 
-Usa el mismo grafo durable de src/reporte_marca.py y la misma base de checkpoints que su consola. Por eso la
-aprobación no tiene ruta en la API: la da una persona con
+Usa el mismo grafo y la misma base de checkpoints que la consola de src/reporte_marca.py. La API prepara el
+reporte, informa su estado y lo envía solo si ya está aprobado. La aprobación la da una persona:
     python3 src/reporte_marca.py --aprobar ID
-(en Docker: docker compose exec api python3 src/reporte_marca.py --aprobar ID). La API prepara el reporte,
-dice en qué estado está y lo envía solo si ya está aprobado (CA-05 y CA-06). Enviar es escribir
-reporte_marca.md en logs/, que simula el envío.
+    docker compose exec api python3 src/reporte_marca.py --aprobar ID     (con Docker)
+Enviar significa escribir logs/reporte_marca.md, que simula el envío.
 
-Los datos salen del CRM simulado (interesados y visitas) y de los logs de /consultas (consultas, errores e
-intentos de inyección), no de las trazas del agente.
+Los datos salen del CRM simulado y del log de /consultas.
 """
 import json
 import os

@@ -24,9 +24,9 @@ Proyecto de la Especialización en Desarrollo con IA Generativa: entrega final (
 
 ## Guía para el evaluador (Gate 3)
 
-Esta sección resume el recorrido de evaluación; el resto del README tiene el detalle de cada paso. El resultado de la última corrida completa, con Docker, está en `docs/gate3.md`: **APRUEBA, 97,4 de 100 (nota 6,8)**. No hace falta una clave de Gemini: todo se puede comprobar en modo simulado.
+Aquí está el recorrido corto para revisar la entrega; el detalle de cada paso está más abajo. No se necesita clave de Gemini, todo funciona en modo simulado.
 
-**1. Levantar la solución** (Docker abierto; la primera construcción tarda varios minutos):
+1. Levantar la solución (con Docker abierto; la primera vez tarda varios minutos):
 
 ```bash
 git clone -b modulo-3 https://github.com/Balgem/plantilla-repositorio-base.git
@@ -35,21 +35,23 @@ cp .env.example .env
 SERVICIO_SIMULADO=1 docker compose up -d --build --wait
 ```
 
-Sin `SERVICIO_SIMULADO=1` y sin clave en `.env`, la API arranca pero cada pregunta responde 503 (ver "Configuración").
+Ojo: sin `SERVICIO_SIMULADO=1` y sin clave en `.env`, la API arranca igual, pero cada pregunta responde 503.
 
-**2. Usarla como un viewer y como la marca:** los pasos 1 a 5 de "Cómo comprobar que funciona": el chat simulado en http://127.0.0.1:8081, la API en http://127.0.0.1:8001/docs, y el recorrido de un comprador y del reporte que espera la aprobación de una persona.
+2. Probarla: seguir los pasos 1 a 5 de "Cómo comprobar que funciona". El chat simulado está en http://127.0.0.1:8081 y la API en http://127.0.0.1:8001/docs.
 
-**3. Ejecutar la evidencia** (Python 3.13, ver "Instalación para desarrollo"; unos cinco minutos). `verificar_gate3.py` corre todos los verificadores, los agrupa por criterio de la rúbrica y calcula el puntaje. Con `--con-docker` levanta y apaga la composición por su cuenta, así que primero se apaga:
+3. Correr las comprobaciones (necesita Python 3.13). Primero las pruebas y los siete pasos de la demo:
 
 ```bash
-docker compose down
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
-python verificar_gate3.py --con-docker
+python -m pytest -q
+python ensayo_demo.py
 ```
 
-**Dónde está cada criterio de la rúbrica** (pesos de `rubrica_gate3.py`). Cada comando termina con "N de N" cuando todo se cumple:
+Después, los comandos de la tabla, cada uno por su cuenta. Los que dicen "con Docker" necesitan los contenedores arriba en modo simulado; `probar_en_frio.py` usa el puerto 8001, así que se corre con los contenedores abajo (`docker compose down`).
+
+Dónde revisar cada criterio de la rúbrica. Cada comando termina en "N de N" cuando todo está bien:
 
 | Criterio | Peso | Evidencia | Cómo comprobarlo |
 |---|---|---|---|
@@ -60,18 +62,18 @@ python verificar_gate3.py --con-docker
 | C5 QA, pruebas y evaluación de calidad | 10 | `tests/` (700 pruebas, sin red ni clave), `docs/matriz_pruebas.md`, `docs/pruebas_parciales.md` | `python -m pytest -q`, `python verificar_matriz.py`, `python verificar_parciales.py` |
 | C6 Seguridad, riesgos y trazabilidad | 10 | `docs/matriz_riesgos.md` (12 riesgos), `docs/limitaciones.md`, `docs/registro_ejecucion.md` | `python verificar_riesgos.py`, `python buscar_secretos.py`; con Docker, `python verificar_registro.py` |
 | C7 Documentación técnica | 5 | este README, `docs/api.md`, `docs/prueba_transferencia.md` | `python verificar_readme.py`, `python verificar_transferencia.py` |
-| C8 Demo y defensa técnica | 10 | `docs/defensa.md` (guion de 8 minutos), `docs/demo_respaldo.md` (plan B de la demo) | `python medir_guion.py`, `python ensayo_demo.py --comprobar` |
+| C8 Demo y defensa técnica | 10 | La demo es en vivo; `docs/demo_respaldo.md` tiene lo que responde cada paso | `python ensayo_demo.py`, `python ensayo_demo.py --comprobar` |
 
-**Criterios no compensables:**
+Criterios no compensables:
 
 | Criterio | Cómo se comprueba |
 |---|---|
 | NC-1 Se ejecuta de punta a punta en contenedores | `python verificar_stack.py` y `python verificar_ejecucion.py`, con Docker |
 | NC-2 Endpoints funcionales y validados | `python verificar_servicio.py --simulado`; cada estado de cada ruta tiene un ejemplo ejecutado en `docs/api.md` |
-| NC-3 Demo en vivo, no grabada | La hace el autor en la defensa: los siete pasos de `docs/defensa.md` sobre la composición. `docs/demo_respaldo.md` solo se muestra si algo falla |
+| NC-3 Demo en vivo, no grabada | La demo se hace en vivo sobre los contenedores, con los siete pasos de `ensayo_demo.py`. `docs/demo_respaldo.md` es solo por si algo falla |
 | NC-4 Sin credenciales ni datos reales | `python buscar_secretos.py` (y `python buscar_secretos.py bot-k7/api:0.3` sobre la imagen). `.env` está en `.gitignore` y `.dockerignore`; el corpus (`corpus/campana_k7/`) es ficticio |
 
-**Pendientes al entregar, declarados:** la verificación cruzada por otra persona (`docs/verificacion_cruzada.md`, ENT-6 de `verificar_entrega.py`) y la prueba de transferencia con alguien que no conoce el proyecto (`docs/prueba_transferencia.md`). Son los 2,6 puntos que faltan en C4 y C7; las plantillas están listas y no se rellenan sin la persona.
+Quedaron pendientes dos cosas que necesitan a otra persona: la verificación cruzada (`docs/verificacion_cruzada.md`) y la prueba de transferencia con alguien que no conozca el proyecto (`docs/prueba_transferencia.md`). Las plantillas están listas, pero no las completé sin esa persona.
 
 ## Requisitos
 
@@ -191,9 +193,7 @@ python verificar_mitigaciones.py
 python verificar_riesgos.py
 python verificar_parciales.py
 python contar_friccion.py --readme README.md
-python medir_guion.py
 python ensayo_demo.py --comprobar
-python verificar_gate3.py
 ```
 
 - `generar_api_md.py --comprobar` dice si `docs/api.md` quedó viejo respecto del servicio: los ejemplos (`ejemplos_api.py`) guardan la petición y la respuesta la produce el servicio al generar.
@@ -201,9 +201,7 @@ python verificar_gate3.py
 - `verificar_readme.py` cruza este README con el proyecto (secciones, variables, comandos, rutas, puertos, secretos, versión de Python y pruebas) y `probar_en_frio.py` lo sigue al pie de la letra sobre un clon limpio. Solo ve lo que está en un commit.
 - `verificar_matriz.py`, `verificar_mitigaciones.py` y `verificar_riesgos.py` ejecutan la Matriz de Pruebas (`matriz_pruebas.py`), la batería de ataques (`ataques.py`) y la evidencia de la matriz de riesgos (`riesgos.py`). Las limitaciones declaradas cuentan como cumplidas.
 
-- `medir_guion.py` mide el guion de la defensa (`docs/defensa.md`) contra el proyecto: el tiempo de cada parte a 130 palabras por minuto, que cada identificador, cifra y tecnología que nombra exista, que hable de los riesgos de mayor residual y que liste los mismos pasos que la demo.
-- `ensayo_demo.py` ensaya los siete pasos de la demo en su propio servicio (puerto 8002, modo simulado) y mide si caben en dos minutos con el teclado incluido; `--respaldo` escribe `docs/demo_respaldo.md`, el plan B con lo que respondió cada paso y el comando de la defensa, y `--comprobar` avisa si quedó viejo. `python ensayo_demo.py --url http://127.0.0.1:8001` ensaya contra la composición.
-- `verificar_gate3.py` ejecuta todos los verificadores, los agrupa con la rúbrica del Gate 3 (`rubrica_gate3.py`) y calcula el puntaje y la nota. Sin Docker el resultado es provisional; `python verificar_gate3.py --con-docker --escribir` levanta y apaga la composición por su cuenta (empieza con `docker compose down`, porque la prueba en frío usa el puerto 8001) y deja el informe en `docs/gate3.md`.
+- `ensayo_demo.py` corre los siete pasos de la demo en su propio servicio (puerto 8002, modo simulado) y revisa que cada uno responda lo esperado; `--respaldo` escribe `docs/demo_respaldo.md`, con lo que respondió cada paso y su comando, y `--comprobar` avisa si quedó viejo. `python ensayo_demo.py --url http://127.0.0.1:8001` corre los pasos contra los contenedores.
 
 `python verificar_dockerfile.py` revisa las reglas del `Dockerfile` sin construirlo. Con Docker abierto, `python buscar_secretos.py bot-k7/api:0.3` revisa que la imagen no guarde claves y `python verificar_stack.py` levanta la composición, la prueba y **la apaga al terminar**.
 
@@ -268,21 +266,13 @@ Cada una está en `docs/limitaciones.md`, con su origen (el escenario, ataque o 
 - `verificar_*.py`: las comprobaciones ejecutables de cada entrega; las de calidad están en "Pruebas".
 - `matriz_pruebas.py`, `ataques.py`, `alucinaciones.py` y `riesgos.py`: los escenarios, ataques, sondas y riesgos que ejecutan los verificadores.
 - `Dockerfile` y `compose.yaml`: cómo se construye y se levanta.
-- `ensayo_demo.py`, `medir_guion.py`, `rubrica_gate3.py` y `verificar_gate3.py`: la demo, el guion y el puntaje del Gate 3; sus resultados están en `docs/demo_respaldo.md`, `docs/defensa.md` y `docs/gate3.md`.
+- `ensayo_demo.py`: los siete pasos de la demo; lo que responde cada uno está en `docs/demo_respaldo.md`.
 
 ## Evidencia para la evaluación
 
-### Gate 3: defensa y demo
+### Demo del Gate 3
 
-El guion de ocho minutos está en `docs/defensa.md` y el informe del Gate en `docs/gate3.md`. Antes de cada ensayo, y justo antes de la defensa:
-
-```bash
-python ensayo_demo.py --respaldo
-python medir_guion.py
-python verificar_gate3.py --con-docker --escribir
-```
-
-La demo en vivo se hace sobre la composición en modo simulado, con `docs/demo_respaldo.md` abierto por si algo falla:
+La demo en vivo se hace sobre los contenedores en modo simulado; `docs/demo_respaldo.md` muestra lo que responde cada paso por si algo falla:
 
 ```bash
 SERVICIO_SIMULADO=1 docker compose up -d --build --wait

@@ -1,4 +1,4 @@
-"""Pruebas parciales de ensayo_demo.py (Gate 3). No arrancan ningún servicio: prueban las funciones puras."""
+"""Pruebas de ensayo_demo.py. No arrancan ningún servicio: prueban las funciones puras."""
 import ensayo_demo as e
 
 
@@ -27,24 +27,9 @@ def test_una_respuesta_lenta_falla():
 
 
 def test_si_el_servicio_no_arranca_ningun_paso_pasa_en_vacio():
-    resultados, _, _, respuestas = e.ensayar(None)
+    resultados, respuestas = e.ensayar(None)
     assert len(resultados) == len(e.PASOS)
     assert not any(ok for _, _, ok, _ in resultados) and respuestas == [None] * len(e.PASOS)
-
-
-def test_hablar_mas_de_la_cuenta_no_cabe():
-    assert not e.tiempo(habla=70, servicio=0.0)[0]
-    assert e.tiempo(habla=40, servicio=0.0)[0]
-
-
-def test_el_tiempo_cuenta_el_teclado_de_cada_paso():
-    _, evidencia = e.tiempo(habla=0, servicio=0.0)
-    assert f"{len(e.PASOS) * e.SEGUNDOS_POR_PASO} s de teclado" in evidencia
-
-
-def test_lo_que_se_dice_en_la_demo_cabe_con_el_teclado():
-    habla = sum(e.segundos_de_habla(p) for p in e.PASOS)
-    assert e.tiempo(habla, servicio=0.0)[0]
 
 
 def test_lo_que_cambia_en_cada_corrida_no_cambia_el_respaldo():
@@ -53,7 +38,7 @@ def test_lo_que_cambia_en_cada_corrida_no_cambia_el_respaldo():
     assert a == b
 
 
-def test_el_respaldo_trae_el_comando_de_la_defensa_contra_docker():
+def test_el_respaldo_trae_el_comando_de_cada_paso_contra_docker():
     texto = e.documento([[p["estado"], "x"] for p in e.PASOS])
     assert texto.count("curl ") >= len(e.PASOS) and "http://127.0.0.1:8001/r/ana_k7" in texto
     assert "SERVICIO_SIMULADO=1 docker compose up" in texto

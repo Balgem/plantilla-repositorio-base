@@ -33,3 +33,6 @@ logs/
 
 # Aprobaciones pendientes del grafo de supervisión (Bloque 32): se regeneran, no se suben
 checkpoints/
+
+# Preparación de la defensa (guion, frases y autoevaluación): solo en mi equipo
+interno/
